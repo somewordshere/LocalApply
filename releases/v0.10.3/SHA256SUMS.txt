@@ -1,0 +1,3 @@
+f72ff5c7f7ef0b3e73caead7449218635fcf1fc65ee25844a955897b7f5f1883  localapply-0.10.3-firefox.zip
+657b0664b7c1d248c9b75a44c15b56708de7f6098fdd1e7972c28190085c13dd  localapply-0.10.3-chrome.zip
+7e730c61c9ac5b23a66e5a37179cefe17bd2f547cddd6c6bf95a6be440718e99  localapply-0.10.3-sources.zip
