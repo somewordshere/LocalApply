@@ -6,6 +6,12 @@ Add entries under **Unreleased** as you work. `npm run release` requires a secti
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-08
+
+### Fixed
+
+- Nothing was filled on pages with a cookie-related class on `<html>` or `<body>`, such as the `cookies` class Modernizr sets (Umantis): the whole page was taken for a cookie dialog.
+
 ## [0.10.2] - 2026-10-28
 
 ### Changed

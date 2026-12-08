@@ -204,4 +204,41 @@ describe('regressions from live sites', () => {
     expect(value('so')).toBe('');
     expect(result.missing.map((m) => m.key)).toEqual(['sexualOrientation']);
   });
+
+  it('fills a page whose <html> or <body> carries a cookie class, but not its cookie dialog (Umantis)', async () => {
+    const row = (id: string, label: string) =>
+      `<div class="row"><div><label for="${id}">${label}</label><span>*</span>:</div><div><input id="${id}" name="form_${id}" /></div></div>`;
+    const form = `
+      <form>
+        <div class="row"><div>Anrede<span>*</span>:</div><div>
+          <span><label for="s-f"><input id="s-f" name="form_data6" type="radio" value="Salutation_F" /><span>Frau</span></label></span>
+          <span><label for="s-m"><input id="s-m" name="form_data6" type="radio" value="Salutation_M" /><span>Herr</span></label></span>
+        </div></div>
+        ${row('input_1', 'Vorname')}
+        ${row('input_2', 'E-Mail-Adresse')}
+        ${row('input_3', 'Telefon')}
+        ${row('input_4', 'Was ist Deine Gehaltsvorstellung?')}
+      </form>
+      <div id="cookie-dialog"><label for="c">E-Mail</label><input id="c" /></div>`;
+    for (const page of [document.documentElement, document.body]) {
+      document.body.innerHTML = form;
+      page.className = 'js cookies cors svg';
+      try {
+        const result = await fillPage(document, profile, {
+          location: { hostname: 'recruitingapp-1.de.umantis.com', pathname: '/Vacancies/1/Application/New/1' },
+        });
+        expect(result.adapter).toBe('Umantis');
+        expect(['input_1', 'input_2', 'input_3', 'input_4', 'c'].map(value)).toEqual([
+          'Max',
+          'max@example.com',
+          PHONE,
+          '65000 EUR',
+          '',
+        ]);
+        expect((document.getElementById('s-m') as HTMLInputElement).checked).toBe(true);
+      } finally {
+        page.removeAttribute('class');
+      }
+    }
+  });
 });

@@ -21,6 +21,15 @@ const SKIPPED_INPUT_TYPES = new Set([
 const PAGE_CHROME =
   'nav, header, footer, [role="navigation"], [role="banner"], [role="contentinfo"], [role="search"], [id*="ookie"], [class*="ookie"]';
 
+/**
+ * Whether the control sits in page chrome. The page itself never counts: feature detection and consent scripts
+ * put classes such as Modernizr's "cookies" on <html> or <body>, around the whole form.
+ */
+function inPageChrome(el: Element): boolean {
+  const chrome = el.closest(PAGE_CHROME);
+  return chrome !== null && !chrome.matches('html, body');
+}
+
 const REQUIRED_MARK =
   /\*|\b(required|erforderlich|pflichtfeld|obligatoire|obligatorio|obbligatorio|verplicht|wymagane)\b/i;
 const LANGUAGE_SWITCH = /^((select|choose|change) language|sprache (aus)?w[aä]hlen)\b|^(language|sprache)$/i;
@@ -172,7 +181,7 @@ function kindOf(el: HTMLElement): FieldKind | null {
 
 function usable(el: HTMLElement, kind: FieldKind): boolean {
   const control = el as HTMLInputElement;
-  if (el.closest(PAGE_CHROME)) return false;
+  if (inPageChrome(el)) return false;
   if (control.disabled || el.getAttribute('aria-disabled') === 'true') return false;
   if (el.getAttribute('aria-hidden') === 'true') return false;
   if (control.readOnly && kind !== 'combobox') return false;

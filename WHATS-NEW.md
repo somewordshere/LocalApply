@@ -2,6 +2,10 @@
 
 Changes you can see, newest first. The technical history for developers is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.10.3 · December 8, 2026
+
+- Fixed: nothing was filled on some application sites, including Umantis application forms, used by many German and Swiss employers. LocalApply mistook the whole page for a cookie notice and left it alone.
+
 ## 0.10.2 · October 28, 2026
 
 - No changes you can see: this version has the same features as 0.10.1.
