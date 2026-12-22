@@ -1,14 +1,14 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { browser } from 'wxt/browser';
 import { pickAdapter } from '@/src/adapters';
-import { fillPage, hasApplicationForm, lastChanges, undoLastFill, type FillResult } from '@/src/engine';
+import { fillPage, hasApplicationForm, undoLastFill, type FillResult } from '@/src/engine';
 import { addBlocks, findAddButton, type BlockKind } from '@/src/engine/blocks';
 import { fillField } from '@/src/engine/fill';
 import { learnFrom, type Learned } from '@/src/engine/learn';
 import { highlight } from '@/src/engine/report';
 import { fieldOf, isVisible, scan } from '@/src/engine/scan';
 import { snapshot } from '@/src/engine/snapshot';
-import { keepFilled, stopKeeping } from '@/src/engine/stay';
+import { stopKeeping } from '@/src/engine/stay';
 import { logUrl } from '@/src/core/applications';
 import { loadKeepFilling } from '@/src/core/fill';
 import { fillPlaceholders, readJob, type Job } from '@/src/engine/job';
@@ -411,6 +411,9 @@ async function fillMenuTarget(value: string, job: Job | undefined): Promise<void
 
 /** How long after it began to load a page may still be starting its own code. */
 const STARTING_UP_MS = 15000;
+/** On a slow computer that code can throw the form away in the middle of a fill and draw it anew. */
+const REDRAWN_SETTLE_MS = 500;
+const MAX_REDRAWN = 2;
 
 /** Too small to show a form: counters, ads and other helpers of the page, which get nothing about the applicant. */
 const isHelperFrame = () => window !== window.top && (window.innerWidth < 120 || window.innerHeight < 40);
@@ -432,16 +435,14 @@ async function run(overwrite: boolean, given?: Job, auto = false, only?: Set<Ele
   try {
     const profile = await loadProfile();
     const startingUp = performance.now() < STARTING_UP_MS;
-    result = await fillPage(document, profile, {
-      overwrite,
-      location,
-      job,
-      only,
-      embedded: embeddedIn(job),
-      startingUp,
-    });
-    // Later on, a box that empties itself does so on purpose (a "Clear" button, say).
-    if (startingUp) keepFilled(document, lastChanges());
+    const fillNow = () =>
+      fillPage(document, profile, { overwrite, location, job, only, embedded: embeddedIn(job), startingUp });
+    result = await fillNow();
+    for (let i = 0; result.replaced && startingUp && !only && i < MAX_REDRAWN; i++) {
+      await new Promise((resolve) => setTimeout(resolve, REDRAWN_SETTLE_MS));
+      newFields();
+      result = await fillNow();
+    }
     if (result.total > 0) {
       startLearning(job);
       watchSteps(job);

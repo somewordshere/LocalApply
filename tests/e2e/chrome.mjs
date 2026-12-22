@@ -915,6 +915,30 @@ const results = (
           await page.close();
         });
 
+        await step('a form the page draws anew in the middle of a fill is filled again', async () => {
+          await context.route('https://redrawn.example.com/**', (route) =>
+            route.fulfill({
+              contentType: 'text/html; charset=utf-8',
+              body: `<!doctype html><html><body><div id="app"><label for="f">First name</label><input id="f"><label for="e">Email</label><input id="e" type="email">
+                <label id="l">Country</label><button type="button" role="combobox" aria-labelledby="l">Select</button>
+                <label id="s">Salary expectation</label><input aria-labelledby="s" id="sal"></div>
+                <script>const app = document.querySelector('#app'), form = app.innerHTML;
+                  document.querySelector('#f').addEventListener('input', () => setTimeout(() => { app.innerHTML = form; window.redrawn = true; }, 700), { once: true });</script></body></html>`,
+            }),
+          );
+          const page = await context.newPage();
+          await page.goto('https://redrawn.example.com/jobs/1');
+          await page.bringToFront();
+          await fillActiveTab();
+          await page.getByRole('status').filter({ hasText: 'Filled' }).waitFor();
+          assert.equal(await page.evaluate(() => window.redrawn), true);
+          assert.deepEqual(
+            [await page.inputValue('#f'), await page.inputValue('#e'), await page.inputValue('#sal')],
+            ['Max', 'max@example.com', '65000 EUR'],
+          );
+          await page.close();
+        });
+
         await step('text the page wipes while it starts up is put back', async () => {
           await context.route('https://late.example.com/**', (route) =>
             route.fulfill({

@@ -119,9 +119,6 @@ export function rememberFill(changes: Change[], added = false): void {
   lastFill = added ? [...lastFill.filter((c) => c.field.el.isConnected), ...changes] : changes;
 }
 
-/** What Undo would take back right now. */
-export const lastChanges = (): readonly Change[] => lastFill;
-
 /** Puts back every field the most recent fill changed. Fields it cannot put back stay outlined. */
 export function undoLastFill(doc: Document): UndoResult {
   const result: UndoResult = { restored: 0, manual: [] };

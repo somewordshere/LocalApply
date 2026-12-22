@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { pickAdapter } from '../../src/adapters';
 import { startSteps, stepsHost, stopSteps } from '../../src/core/fill';
-import { fillPage, hasApplicationForm, lastChanges, undoLastFill } from '../../src/engine';
+import { fillPage, hasApplicationForm, undoLastFill } from '../../src/engine';
 import { readJob } from '../../src/engine/job';
 import { matchField } from '../../src/engine/match';
 import { rangeWith } from '../../src/engine/ranges';
 import { scan } from '../../src/engine/scan';
-import { keepFilled, stopKeeping } from '../../src/engine/stay';
+import { stopKeeping } from '../../src/engine/stay';
 import { emptyProfile, isProfileExport } from '../../src/profile/schema';
 import { nowhere, profile, value } from './helpers';
 
@@ -317,8 +317,7 @@ describe('live forms: page code that starts late', () => {
     vi.useFakeTimers();
     document.body.innerHTML =
       '<label for="a">First name</label><input id="a" /><label for="b">City</label><input id="b" />';
-    await fill();
-    keepFilled(document, lastChanges());
+    await fill(profile, { startingUp: true });
     const [first, city] = ['a', 'b'].map((id) => document.getElementById(id) as HTMLInputElement);
     first.value = '';
     await vi.advanceTimersByTimeAsync(5000);
@@ -328,11 +327,48 @@ describe('live forms: page code that starts late', () => {
     expect(city.value).toBe('');
   });
 
+  it('puts back what a slow page wipes while the fill is still going', async () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<label for="a">First name</label><input id="a" /><label for="b">City</label><input id="b" />
+      <label id="l">Country</label><button type="button" id="c" role="combobox" aria-labelledby="l">Select</button>`;
+    const [first, city] = ['a', 'b'].map((id) => document.getElementById(id) as HTMLInputElement);
+    // The dropdown never opens, so the fill is still waiting for it when the page's own code takes over.
+    const filling = fill(profile, { startingUp: true });
+    await vi.advanceTimersByTimeAsync(100);
+    expect([first.value, city.value]).toEqual(['Max', 'Berlin']);
+    first.value = '';
+    city.value = '';
+    await vi.advanceTimersByTimeAsync(20000);
+    await filling;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect([first.value, city.value]).toEqual(['Max', 'Berlin']);
+  });
+
+  it('says so when the page draws its form anew in the middle of a fill, instead of going on with the old one', async () => {
+    vi.useFakeTimers();
+    const form = `<label for="a">First name</label><input id="a" />
+      <label id="l">Country</label><button type="button" role="combobox" aria-labelledby="l">Select</button>
+      <label id="m">Gender</label><button type="button" role="combobox" aria-labelledby="m">Select</button>`;
+    document.body.innerHTML = form;
+    const filling = fill({ ...profile, gender: 'male' }, { startingUp: true });
+    await vi.advanceTimersByTimeAsync(300);
+    document.body.innerHTML = form;
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await filling).toMatchObject({ replaced: true });
+    // One box drawn anew is not the whole form.
+    document.body.innerHTML = `<div id="part"><label for="b">City</label><input id="b" /></div>${form}`;
+    const second = fill(profile, { startingUp: true });
+    await vi.advanceTimersByTimeAsync(300);
+    document.getElementById('part')!.innerHTML = '<label for="b">City</label><input id="b" />';
+    await vi.advanceTimersByTimeAsync(20000);
+    expect((await second).replaced).toBeUndefined();
+    expect(value('a')).toBe('Max');
+  });
+
   it('stops putting text back once the fill is undone', async () => {
     vi.useFakeTimers();
     labelled('First name');
-    await fill();
-    keepFilled(document, lastChanges());
+    await fill(profile, { startingUp: true });
     stopKeeping();
     undoLastFill(document);
     await vi.advanceTimersByTimeAsync(5000);
@@ -447,8 +483,7 @@ describe('a page still starting up', () => {
     document.body.innerHTML = `<label for="c">Country</label><select id="c"><option value="">-</option><option>Germany</option><option>France</option></select>
       <fieldset><legend>Do you have a work permit?</legend><label><input type="radio" name="w" value="y" />Yes</label><label><input type="radio" name="w" value="n" />No</label></fieldset>`;
     const person = { ...profile, country: 'Germany', workAuthorized: 'yes' as const };
-    await fill(person);
-    keepFilled(document, lastChanges());
+    await fill(person, { startingUp: true });
     const list = document.getElementById('c') as HTMLSelectElement;
     const yes = document.querySelector<HTMLInputElement>('[value="y"]')!;
     expect([list.value, yes.checked]).toEqual(['Germany', true]);

@@ -1,17 +1,9 @@
 import { isChosen } from './choice';
 import { fire, setNativeValue, typeInto } from './fill';
-import type { Change } from './undo';
+import type { Field } from './types';
 
 /** When to look again, in ms after the fill. Server-rendered React forms can take a few seconds to come alive. */
 const LOOKS = [400, 1000, 1800, 2800, 4000];
-
-let stopWatching: (() => void) | undefined;
-
-/** Stops looking after the last fill: it was undone, or another one began. */
-export function stopKeeping(): void {
-  stopWatching?.();
-  stopWatching = undefined;
-}
 
 /** One answer of the last fill, and how to give it again. */
 interface Kept {
@@ -23,7 +15,7 @@ interface Kept {
   timesLeft: number;
 }
 
-function keptAnswer({ field }: Change): Kept | undefined {
+function keptAnswer(field: Field): Kept | undefined {
   const el = field.el;
   const timesLeft = 2;
   if (field.kind === 'text' || field.kind === 'textarea' || field.kind === 'date') {
@@ -54,34 +46,53 @@ function keptAnswer({ field }: Change): Kept | undefined {
   }
 }
 
+const kept = new Set<Kept>();
+let timers: ReturnType<typeof setTimeout>[] = [];
+let watched: Document | undefined;
+
+/** A field the applicant has used is theirs from then on. */
+function theirs(event: Event): void {
+  if (!event.isTrusted) return;
+  const target = event.composedPath()[0] as Element;
+  for (const answer of kept) if (answer.controls.includes(target)) kept.delete(answer);
+}
+
+/** Stops looking after the last fill: it was undone, or another one began. */
+export function stopKeeping(): void {
+  timers.forEach(clearTimeout);
+  timers = [];
+  kept.clear();
+  watched?.removeEventListener('input', theirs, true);
+  watched = undefined;
+}
+
+function look(): void {
+  for (const answer of kept) {
+    if (!answer.timesLeft || !answer.controls.every((el) => el.isConnected) || !answer.lost()) continue;
+    answer.timesLeft--;
+    answer.again();
+  }
+}
+
 /**
  * Forms drawn by the server and taken over by page code a moment later (Greenhouse) lose what was filled in
- * between. For a few seconds after a fill, gives the answers again that the page threw away. A field the
- * applicant has used is theirs, and no answer is given again more than twice.
+ * between. Called as a fill begins. `note` takes down each answer right after it is given: on a slow computer the
+ * page can wipe it before the fill is over. `watch`, at the end, looks for a few seconds and gives again what the
+ * page threw away, never more than twice. A fill that only `added` to the last one leaves its answers in here.
  */
-export function keepFilled(doc: Document, changes: readonly Change[]): void {
-  stopKeeping();
-  const kept = new Set(changes.map(keptAnswer).filter((answer) => answer !== undefined));
-  if (!kept.size) return;
-
-  const theirs = (event: Event) => {
-    if (!event.isTrusted) return;
-    const target = event.composedPath()[0] as Element;
-    for (const answer of kept) if (answer.controls.includes(target)) kept.delete(answer);
-  };
+export function keepFilled(doc: Document, added = false): { note: (field: Field) => void; watch: () => void } {
+  if (!added) stopKeeping();
+  timers.forEach(clearTimeout);
+  watched = doc;
   doc.addEventListener('input', theirs, true);
-  const timers = LOOKS.map((ms, i) =>
-    setTimeout(() => {
-      for (const answer of kept) {
-        if (!answer.timesLeft || !answer.controls.every((el) => el.isConnected) || !answer.lost()) continue;
-        answer.timesLeft--;
-        answer.again();
-      }
-      if (i === LOOKS.length - 1) stopKeeping();
-    }, ms),
-  );
-  stopWatching = () => {
-    timers.forEach(clearTimeout);
-    doc.removeEventListener('input', theirs, true);
+  return {
+    note: (field) => {
+      const answer = keptAnswer(field);
+      if (answer) kept.add(answer);
+    },
+    watch: () => {
+      timers = LOOKS.map((ms) => setTimeout(look, ms));
+      timers.push(setTimeout(stopKeeping, LOOKS.at(-1)! + 1));
+    },
   };
 }

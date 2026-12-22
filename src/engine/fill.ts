@@ -189,6 +189,7 @@ async function fillCombobox(el: HTMLElement, candidates: string[], rules: FillRu
     const deadline = Date.now() + wait;
     while (Date.now() < deadline) {
       await sleep(100);
+      if (!el.isConnected) return false;
       const options = listOptions(el, rules.suggestions);
       if (!options.length) continue;
       shown = true;

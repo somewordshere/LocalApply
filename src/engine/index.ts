@@ -14,6 +14,7 @@ import { APPLICATION_KEYS, DATE_KEYS, MONTH_KEYS, YES_NO_KEYS } from './rules';
 import { scan } from './scan';
 import { norm } from './text';
 import type { Field, FieldKey, FieldOutcome, FillResult } from './types';
+import { keepFilled } from './stay';
 import { remember, rememberFill, type Change } from './undo';
 import { mayTakeCv } from './uploads';
 
@@ -29,7 +30,11 @@ export interface FillOptions {
   only?: Set<Element>;
   /** This document is a frame of another site, inside a page that may hold the application form itself. */
   embedded?: { besideForm: boolean };
-  /** The page has only just loaded: dropdowns that don't open are tried once more at the end. */
+  /**
+   * The page has only just loaded and its own code may still be starting: dropdowns that don't open are tried once
+   * more at the end, and answers the page wipes are given again. Later on, a box that empties itself does so on
+   * purpose (a "Clear" button, say).
+   */
   startingUp?: boolean;
 }
 
@@ -176,8 +181,10 @@ export async function fillPage(doc: Document, profile: Profile, options: FillOpt
   const note = (field: Field, key: string | null, outcome: FieldOutcome) =>
     result.fields!.push({ label: field.label || field.placeholder || key || '', key, outcome });
   const changes: Change[] = [];
+  const kept = options.startingUp ? keepFilled(doc, Boolean(options.only)) : undefined;
   const filled = (field: Field, key: string, restore: Change['restore']) => {
     changes.push({ field, restore });
+    kept?.note(field);
     result.filled.push({ label: field.label || field.placeholder || key, key });
     note(field, key, 'filled');
     highlight(field, 'filled');
@@ -218,9 +225,16 @@ export async function fillPage(doc: Document, profile: Profile, options: FillOpt
   const triedBefore = new Map<Field, number>();
   let tryAgainAt = 0;
 
+  const replaced = () => fields.length > 0 && fields.every((f) => !f.el.isConnected);
+
   for (const field of fields) {
     const again = triedBefore.has(field);
     if (again) await new Promise((resolve) => setTimeout(resolve, tryAgainAt - Date.now()));
+    // Redrawn by the page since the scan: what takes its place is a new field.
+    if (!field.el.isConnected) {
+      if (replaced()) break;
+      continue;
+    }
     const key = keys.get(field) ?? null;
     // Phone country pickers show a preselected country; like a prefilled dial code, that is not an answer yet.
     const presetPicker =
@@ -320,15 +334,18 @@ export async function fillPage(doc: Document, profile: Profile, options: FillOpt
     }
   }
 
+  if (replaced()) return { ...result, replaced: true };
+
   // With "+49 …" in the phone box the picker has nothing left to say; many then follow the number by themselves.
   if (stuckPicker && fullNumber && (!stuckPicker.required || hasValue(stuckPicker)))
     note(stuckPicker, 'phoneCountryCode', 'unmatched');
   else if (stuckPicker) flagUnmatched(stuckPicker, 'phoneCountryCode');
 
   rememberFill(changes, Boolean(options.only));
+  kept?.watch();
   result.blocks = countBlocks(seen, root);
   return result;
 }
 
 export type { FillResult } from './types';
-export { lastChanges, undoLastFill, type UndoResult } from './undo';
+export { undoLastFill, type UndoResult } from './undo';

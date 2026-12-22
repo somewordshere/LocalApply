@@ -92,6 +92,7 @@ Run it before each minor release and after any change to `src/engine/` or `src/a
 
 ### 4. Left open or awkward
 
+- On a slow computer, a page that wiped its form or drew it anew in the middle of a fill (Greenhouse) stayed empty. Found by running the live audit on a busy machine; slowing the browser down on purpose (`Emulation.setCPUThrottlingRate`, 4 to 10 times) shows it every time.
 - Undo left questions behind that had only appeared because of an answer.
 - For a form in a tall frame, the notice with Undo and the card that offers to save answers appeared at the bottom of the frame, out of sight.
 - Veteran questions that offer statements instead of yes and no stayed open.

@@ -13,6 +13,8 @@ const PARALLEL = 5;
 const PAGE_LIMIT_MS = 25000;
 /** Requests that only look something up although they aren't GET: Ashby's list of places. */
 const LOOKUPS = /[?&]op=ApiAutocompleteGeoLocation\b/;
+/** Where forms upload files to. They are told it worked; nothing is sent. */
+const FILE_STORES = /^https:\/\/[^/]+\.amazonaws\.com\//;
 
 const get = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -134,7 +136,15 @@ async function tryFill(person) {
   const { fillPage, scan, readJob, migrate } = globalThis.LA;
   const { document } = globalThis;
   const job = readJob(document);
-  const result = await fillPage(document, migrate(person), { job });
+  // As the extension does it on a page that has just loaded, with a moment to give wiped answers again.
+  const fill = () => fillPage(document, migrate(person), { job, startingUp: true });
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  let result = await fill();
+  for (let i = 0; result.replaced && i < 2; i++) {
+    await pause(500);
+    result = await fill();
+  }
+  await pause(1100);
   const shown = (f) => {
     const el = f.el;
     if (f.kind === 'radio' || f.kind === 'checkgroup')
@@ -182,11 +192,14 @@ async function main() {
   const visit = async ({ name, url }) => {
     const context = await browser.newContext({ locale: 'en-US', bypassCSP: true, serviceWorkers: 'block' });
     let filling = false;
-    await context.route('**/*', (route) =>
-      !filling || route.request().method() === 'GET' || LOOKUPS.test(route.request().url())
-        ? route.continue()
-        : route.abort(),
-    );
+    await context.route('**/*', (route) => {
+      const request = route.request();
+      if (!filling || request.method() === 'GET' || LOOKUPS.test(request.url())) return route.continue();
+      // Workable sends a CV off as soon as it is attached, and shows an error page instead of the form if that fails.
+      if (FILE_STORES.test(request.url()))
+        return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+      return route.abort();
+    });
     const page = await context.newPage();
     try {
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: PAGE_LIMIT_MS });

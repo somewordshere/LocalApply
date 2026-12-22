@@ -87,6 +87,8 @@ export interface Field {
 }
 
 export interface FillResult {
+  /** The page threw the whole form away meanwhile and drew another; nothing of this fill is left. */
+  replaced?: boolean;
   adapter: string | null;
   /** Fields found on the page. */
   total: number;
