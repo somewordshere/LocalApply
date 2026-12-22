@@ -6,7 +6,9 @@ Add entries under **Unreleased** as you work. `npm run release` requires a secti
 
 ## [Unreleased]
 
-A hunt for bugs across the whole extension; [docs/debug-plan.md](docs/debug-plan.md) has the method, every finding and what is still open.
+## [0.11.0] - 2026-12-22
+
+A hunt for bugs across the whole extension; [docs/debug-plan.md](https://github.com/somewordshere/LocalApply/blob/main/docs/debug-plan.md) has the method, every finding and what is still open.
 
 ### Added
 
@@ -37,7 +39,7 @@ A hunt for bugs across the whole extension; [docs/debug-plan.md](docs/debug-plan
 - The CV was attached to photo uploads and to uploads that ask for another document.
 - Boxes meant to catch bots were filled.
 - Lever forms were taken for Greenhouse ones, LinkedIn's Easy Apply window wasn't found inside a shadow root, and forms in a wrapper whose class mentions cookies were skipped.
-- Answers disappeared on pages that start their own code after the fill; they are now put back, unless you changed them yourself. Dropdowns that don't open yet are tried once more.
+- Answers disappeared on pages that start their own code after the fill; they are now put back, unless you changed them yourself. Dropdowns that don't open yet are tried once more. On a slow computer, where such a page wipes its form or draws it anew while the fill is still going, the answers are given again, too.
 - {company} and {position} came out wrong on Lever, Workable, Personio and softgarden, where a letter could begin with "Dear Application form team".
 - Dropdowns on d.vinci stayed empty, a CV that rexx had already taken was reported as missing, and Umantis got "Mr" in the box for an academic title.
 - A "Yes" or "No" you picked for a question LocalApply doesn't know was never offered for saving.

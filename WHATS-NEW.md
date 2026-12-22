@@ -2,6 +2,22 @@
 
 Changes you can see, newest first. The technical history for developers is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.11.0 · December 22, 2026
+
+A big round of bug hunting: LocalApply was tried on real application forms from eleven systems, and many bugs that turned up are fixed.
+
+- **Work permit questions are answered with more care.** They go by the country they ask about. If it is another country than yours, or the page doesn't say which, the question is left for you.
+- **Two new details in your profile:** whether your salary is per year or per month, and what your right to work rests on (citizenship, permanent residence or a permit). Forms that ask for these get the right choice; a form that wants another salary period is left for you.
+- **Undo is easy to find:** after a fill, a notice in the corner of the window has an Undo button and stays for 30 seconds. On career pages with an embedded form it used to be out of sight, and so was the card that offers to save your answers.
+- **More gets filled:** yes/no buttons, place boxes that suggest towns, ranges such as "5-7 years", and every country by name in all eight languages.
+- **Fewer wrong answers:** your total years of experience no longer stand in for a single skill, your name stays out of boxes for a school or employer, your CV out of photo uploads, and salaries like "65.000" and phone numbers with a leading 0 come out right.
+- **Answers stay put** on pages that are still loading when you fill them, and dropdowns that open late are tried again.
+- **Chats and newsletters** beside an application no longer get your details.
+- **Your data is safer:** importing the wrong file can't empty your profile any more, and changes made right before closing the profile page are kept.
+- **Your application log** links back to the right job on more sites and keeps two jobs from one day apart.
+
+If you used LocalApply before, open your profile once and check the two new fields under **Job preferences**.
+
 ## 0.10.3 · December 8, 2026
 
 - Fixed: nothing was filled on some application sites, including Umantis application forms, used by many German and Swiss employers. LocalApply mistook the whole page for a cookie notice and left it alone.

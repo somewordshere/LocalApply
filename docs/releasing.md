@@ -49,7 +49,7 @@ releases/v0.1.0/
 
 `store/README.md` maps every store form field to its file.
 
-**Firefox** (addons.mozilla.org → Developer Hub → your add-on → Upload New Version): upload the Firefox zip, answer "Yes" to source code and upload the sources zip, paste `store/firefox/reviewer-notes.md` (with the version filled in) into Notes to reviewer and `RELEASE_NOTES.md` into Release notes.
+**Firefox** (addons.mozilla.org → Developer Hub → your add-on → Upload New Version): upload the Firefox zip, answer "Yes" to source code and upload the sources zip, paste `store/firefox/reviewer-notes.md` (with the version filled in) into Notes to reviewer and the version's section of `WHATS-NEW.md` into Release notes (at most 3000 characters; `RELEASE_NOTES.md` can be longer).
 
 **Chrome** (Chrome Web Store Developer Dashboard → your item → Package → Upload new package): upload the Chrome zip, update the store listing if it changed, submit for review.
 

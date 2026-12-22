@@ -43,7 +43,7 @@ Compared with the live pages on 22 December 2026. Only the account owner can do 
 
 **Firefox** (6 daily users, no ratings)
 
-- [ ] Upload the next version. The live one is 0.10.2, so the Umantis fix of 0.10.3 never reached Firefox users.
+- [ ] Upload 0.11.0. The live one is 0.10.2, so the Umantis fix of 0.10.3 never reached Firefox users.
 - [ ] Paste the new name, summary and description. The live description still mentions the "Fill application" button, which is gone.
 - [ ] Add the seven other languages under Manage translations. Only English is there, so a search for "Bewerbung" finds nothing.
 - [ ] Change the categories to **Other**, where the comparable extensions are, and the tags to **privacy**. "Social & Communication", "social media", "search" and "user scripts" lead the wrong people here.
@@ -74,7 +74,7 @@ After the update, ask a few people who use LocalApply for an honest rating. Goog
 | Description                       | `firefox/description.<l>.md`                                                                                                           |
 | Screenshots and captions          | `screenshots/`, captions in `firefox/listing.en.md`                                                                                    |
 | Notes to reviewer                 | `firefox/reviewer-notes.md`                                                                                                            |
-| Release notes (on version update) | `releases/v<version>/RELEASE_NOTES.md`                                                                                                 |
+| Release notes (on version update) | the version's section of `WHATS-NEW.md` (≤ 3000 characters)                                                                            |
 | Privacy policy                    | Optional; paste the text of `PRIVACY.md` (repository root)                                                                             |
 
 ### Chrome Web Store → Developer Dashboard
