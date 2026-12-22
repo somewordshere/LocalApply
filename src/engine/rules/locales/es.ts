@@ -1,12 +1,14 @@
 import type { Locale } from '../types';
 
-const ORGANISATION = ['empresa', 'usuario'];
+const NOT_A_PERSON = ['empresa', 'usuario', 'empleador', 'universidad', 'escuela', 'instituto', 'centro'];
 
 export const es: Locale = {
   fields: {
     coverLetterFile: ['carta de presentacion', 'carta de motivacion'],
     cv: ['curriculo'],
+    permitType: ['situacion migratoria'],
     workAuthorized: ['permiso de trabajo'],
+    needsSponsorship: ['necesit\\p{L}* (?:\\p{L}+ ){0,3}(?:permiso de trabajo|visado|visa|patrocinio)'],
     willingToRelocate: ['reubic\\p{L}*', 'mudanza'],
     willingToTravel: ['disponibilidad para viajar', 'viajar', 'viajes de trabajo'],
     drivingLicence: ['(?:carne|permiso|licencia) de conducir'],
@@ -17,6 +19,7 @@ export const es: Locale = {
     salaryMin: ['salario minimo', 'salario desde'],
     salaryMax: ['salario maximo', 'salario hasta'],
     salaryCurrency: ['moneda'],
+    salaryPeriod: ['periodicidad'],
     salary: ['salario', 'pretension(?:es)? salarial(?:es)?', 'expectativa salarial'],
     noticePeriod: ['preaviso'],
     workStart: ['fecha de inicio (?:del|en el) (?:puesto|empleo|trabajo)'],
@@ -47,7 +50,7 @@ export const es: Locale = {
     state: ['provincia', 'estado'],
     country: ['pais'],
     street: ['direccion', 'calle', 'domicilio'],
-    location: ['ubicacion', 'localizacion'],
+    location: ['ubicacion', 'localizacion', 'ciudad (?:y )?pais'],
     currentTitle: ['puesto actual', 'cargo actual'],
     currentEmployer: ['empresa'],
     educationLevel: ['nivel (?:de estudios|educativo|de educacion|academico|de formacion)'],
@@ -58,9 +61,13 @@ export const es: Locale = {
     degree: ['titulo', 'titulacion'],
   },
   exclude: {
-    fullName: ORGANISATION,
-    firstName: ORGANISATION,
-    lastName: ORGANISATION,
+    fullName: NOT_A_PERSON,
+    firstName: NOT_A_PERSON,
+    lastName: NOT_A_PERSON,
+    workAuthorized: ['necesit\\p{L}*'],
+    yearsOfExperience: ['experiencia con'],
+    city: ['pais'],
+    country: ['ciudad'],
     state: ['civil'],
     street: ['correo'],
   },

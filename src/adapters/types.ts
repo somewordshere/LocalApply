@@ -12,7 +12,7 @@ export interface Adapter {
   matches: (location: PageLocation, doc: Document) => boolean;
   /** Stable selectors that identify a field outright; checked before the generic rules. */
   hints: Hint[];
-  /** Limits scanning to the application form when the page has unrelated inputs. */
+  /** Limits scanning to the application form when the page has unrelated inputs; null means it isn't open. */
   scope?: (doc: Document) => ParentNode | null;
   /** False while the application form is not on screen (single-page sites). */
   ready?: (doc: Document) => boolean;

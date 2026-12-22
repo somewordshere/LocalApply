@@ -1,3 +1,4 @@
+import { isChosen } from './choice';
 import { fire, setNativeValue, typeIntoEditor } from './fill';
 import { clearHighlights, highlight } from './report';
 import type { Field } from './types';
@@ -34,6 +35,14 @@ export function remember(field: Field): Restore {
   switch (field.kind) {
     case 'radio':
     case 'checkgroup': {
+      if (!(el instanceof HTMLInputElement)) {
+        // Yes/no buttons: an earlier choice can be pressed again, but pressing can't make "nothing chosen".
+        const before = field.options.find((o) => isChosen(o.el))?.el;
+        return () => {
+          if (before && !isChosen(before)) before.click();
+          return Boolean(before);
+        };
+      }
       const inputs = field.options.map((o) => o.el as HTMLInputElement);
       const before = inputs.map((i) => i.checked);
       return () => {
@@ -51,6 +60,8 @@ export function remember(field: Field): Restore {
       const input = el as HTMLInputElement;
       const before = input.files;
       return () => {
+        // Emptied by the page, which has sent the file off: only its own "remove" can take that back.
+        if (!input.files?.length) return false;
         if (before?.length) input.files = before;
         else input.value = '';
         fire(input, 'input');
@@ -99,10 +110,17 @@ export function remember(field: Field): Restore {
   }
 }
 
-/** Makes these changes the ones Undo takes back. A fill that changed nothing keeps the previous record. */
-export function rememberFill(changes: Change[]): void {
-  if (changes.length) lastFill = changes;
+/**
+ * Makes these changes the ones Undo takes back. A fill that changed nothing keeps the previous record, and one
+ * that only added to it (a question that appeared because of an answer) is undone together with it.
+ */
+export function rememberFill(changes: Change[], added = false): void {
+  if (!changes.length) return;
+  lastFill = added ? [...lastFill.filter((c) => c.field.el.isConnected), ...changes] : changes;
 }
+
+/** What Undo would take back right now. */
+export const lastChanges = (): readonly Change[] => lastFill;
 
 /** Puts back every field the most recent fill changed. Fields it cannot put back stay outlined. */
 export function undoLastFill(doc: Document): UndoResult {

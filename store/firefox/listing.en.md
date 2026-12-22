@@ -4,10 +4,10 @@ Copy each block into the matching field at addons.mozilla.org → Developer Hub 
 
 **Compatible with:** Firefox for desktop only (the add-on relies on a toolbar popup and a keyboard shortcut).
 
-## Name (45 / 50 characters)
+## Name (49 / 50 characters)
 
 ```
-LocalApply – Private Job Autofill, No Account
+LocalApply – Job Application Autofill, No Account
 ```
 
 ## Add-on URL
@@ -26,15 +26,17 @@ In [`description.en.md`](description.en.md), ready to paste as-is.
 
 ## Other fields
 
-| Field                   | Value                                                                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Categories              | Other (up to two allowed; add a second only if it truly fits)                                                                         |
-| Tags                    | Pick from the fixed list in the form; privacy and productivity fit if offered                                                         |
-| Platforms               | Windows, macOS, Linux; not Android                                                                                                    |
-| Support email / website | Mozilla recommends at least a support email (shown publicly)                                                                          |
-| License                 | Your choice: MIT if others may reuse the code, All Rights Reserved if not                                                             |
-| Privacy policy          | Optional for Firefox (nothing is transmitted); paste the text of [`PRIVACY.md`](../../PRIVACY.md) so both stores show the same policy |
-| Notes to reviewer       | `reviewer-notes.md`                                                                                                                   |
+| Field             | Value                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| Categories        | Other. The comparable extensions are there too; no other category fits                  |
+| Tags              | privacy (the list is fixed, and nothing else on it fits)                                |
+| Platforms         | Windows, macOS, Linux; not Android                                                      |
+| Support website   | https://github.com/somewordshere/LocalApply/issues                                      |
+| Support email     | Optional and shown publicly; use an address made for this, not a private one            |
+| Homepage          | https://github.com/somewordshere/LocalApply                                             |
+| License           | Your choice: MIT if others may reuse the code, All Rights Reserved if not               |
+| Privacy policy    | Paste the text of [`PRIVACY.md`](../../PRIVACY.md), so both stores show the same policy |
+| Notes to reviewer | `reviewer-notes.md`                                                                     |
 
 ## Screenshots
 

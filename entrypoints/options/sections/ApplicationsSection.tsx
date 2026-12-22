@@ -15,6 +15,7 @@ import {
 import { loadIndex, watchIndex } from '@/src/profile/store';
 import { Section } from '@/src/ui/components/Section';
 import { useI18n } from '@/src/ui/I18nProvider';
+import { saveFile } from '@/src/ui/save-file';
 
 const EXPORT_FILE_NAME = 'localapply-applications.csv';
 
@@ -88,14 +89,8 @@ export function ApplicationsSection({ number }: { number: number }) {
     };
   }, []);
 
-  const exportCsv = () => {
-    const url = URL.createObjectURL(new Blob([logToCsv(log)], { type: 'text/csv;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = EXPORT_FILE_NAME;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
+  // Excel takes a CSV file for UTF-8 only when it starts with a byte order mark; without it "Müller" is garbled.
+  const exportCsv = () => saveFile(EXPORT_FILE_NAME, `\uFEFF${logToCsv(log)}`, 'text/csv;charset=utf-8');
 
   const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' });
   const host = (url: string) => {

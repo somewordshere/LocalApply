@@ -1,5 +1,6 @@
 .output/
 .wxt/
+.impeccable/
 node_modules/
 releases/
 package-lock.json

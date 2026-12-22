@@ -25,7 +25,6 @@ export type { Adapter, PageLocation } from './types';
  */
 export const ADAPTERS: Adapter[] = [
   workday,
-  greenhouse,
   lever,
   ashby,
   personio,
@@ -40,6 +39,8 @@ export const ADAPTERS: Adapter[] = [
   rexx,
   umantis,
   join,
+  // Last: it is also recognised by its form's id, which Lever uses too.
+  greenhouse,
 ];
 
 export function pickAdapter(location: PageLocation, doc: Document): Adapter | null {

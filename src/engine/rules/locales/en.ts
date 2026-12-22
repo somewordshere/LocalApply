@@ -1,11 +1,25 @@
 import type { Locale } from '../types';
 
-const ORGANISATION = ['company', 'employer', 'school', 'university', 'user', 'file'];
+const NOT_A_PERSON = [
+  'company',
+  'employer',
+  'school',
+  'university',
+  'college',
+  'institution',
+  'user',
+  'file',
+  // "How do you pronounce your name?" wants a spelling, not the name again.
+  'pronounc\\p{L}*',
+  'pronunciation',
+  'phonetic\\p{L}*',
+];
 
 export const en: Locale = {
   fields: {
     coverLetterFile: ['cover letter', 'coverletter'],
     cv: ['resume', 'cv', 'curriculum(?: vitae)?'],
+    permitType: ['(?:visa|immigration|residen(?:ce|cy)|work (?:authori[sz]ation|permit)|right to work) status'],
     workAuthorized: [
       'authori[sz]ed to work',
       'work authori[sz]ation',
@@ -20,6 +34,8 @@ export const en: Locale = {
       'sponsor',
       '(?:need|require)\\p{L}*(?: \\p{L}+){0,3} visa',
       'visa (?:required|needed|support)',
+      '(?:need|require)\\p{L}* (?:\\p{L}+ ){0,3}(?:work permit|work authori[sz]ation)',
+      '(?:need|require)\\p{L}* (?:\\p{L}+ ){0,6}(?:support|assistance|help) (?:\\p{L}+ ){0,6}(?:visa|work permit|work authori[sz]ation|immigration)',
     ],
     willingToRelocate: ['relocat\\p{L}*'],
     willingToTravel: [
@@ -43,6 +59,7 @@ export const en: Locale = {
       '(?:salary|compensation|pay) (?:range )?(?:to|max\\p{L}*|upper)',
     ],
     salaryCurrency: ['currency'],
+    salaryPeriod: ['(?:payment|pay|salary) (?:period|frequency|interval)'],
     salary: ['salary', 'compensation', 'remuneration', 'desired pay', 'expected pay', 'pay expectations?'],
     noticePeriod: ['notice period'],
     workStart: [
@@ -81,7 +98,10 @@ export const en: Locale = {
       'when can you start',
       'date available',
     ],
-    yearsOfExperience: ['years of (?:\\p{L}+ )?experience', 'years experience'],
+    yearsOfExperience: [
+      'years of (?:(?:professional|work|working|relevant|total|overall|job|industry|full time|paid|prior|previous) ){0,2}experience',
+      'years experience',
+    ],
     remotePreference: ['work model', 'work arrangement', 'work preference', 'remote preference'],
     disability: ['disabilit\\p{L}*', 'handicap'],
     veteran: ['veteran\\p{L}*'],
@@ -117,6 +137,8 @@ export const en: Locale = {
       'place of residence',
       'current residence',
       'where are you (?:currently )?(?:based|located|living)',
+      'where do you (?:currently )?live',
+      'city (?:and |or )?(?:state|country)',
     ],
     currentTitle: ['current (?:job )?title', 'job title', 'current position', 'current role'],
     currentEmployer: ['current company', 'current employer', 'company', 'employer', 'organi[sz]ation', 'org'],
@@ -149,16 +171,48 @@ export const en: Locale = {
       'types?',
       'clases?',
     ],
-    workAuthorized: ['sponsor\\p{L}*'],
-    fullName: ORGANISATION,
-    firstName: ORGANISATION,
-    lastName: ORGANISATION,
-    state: ['marital'],
-    country: ['code', 'phone'],
+    // Needing help with a permit, or needing the permit, is the opposite of having one.
+    workAuthorized: [
+      'sponsor\\p{L}*',
+      '(?:need|require)\\p{L}* (?:\\p{L}+ ){0,6}(?:support|assistance|help)',
+      '(?:need|require)\\p{L}* (?:\\p{L}+ ){0,3}(?:work permit|work authori[sz]ation)',
+    ],
+    fullName: NOT_A_PERSON,
+    firstName: NOT_A_PERSON,
+    lastName: NOT_A_PERSON,
+    // "Please state your reason" is a verb, not a place.
+    state: ['marital', 'please state', 'state (?:your|the|why|how|if|any|which|whether|briefly)'],
+    // Asked for together they are one place: see location.
+    city: ['country'],
+    country: ['code', 'phone', 'city'],
+    phone: ['ext', 'extension', 'type'],
+    website: ['password'],
+    gender: ['pronouns?', 'offender'],
+    degree: ['to what degree'],
+    fieldOfStudy: [
+      'major (?:achievement|accomplishment|challenge|project|success|strength|weakness|contribution|incident)\\p{L}*',
+    ],
+    // Total experience is not experience with one tool.
+    yearsOfExperience: [
+      'experience (?:with|using)',
+      '(?:have|experience) (?:with|using|in (?!total|general|years|your|this|the (?:field|industry|role)|(?:a )?similar)\\p{L}+)',
+    ],
+    willingToRelocate: ['(?:need|require|request)\\p{L}* (?:\\p{L}+ ){0,3}relocat\\p{L}*'],
     street: ['e ?mail', 'mail', 'web', 'url', 'ip', 'line ?[2-9]', 'address ?[2-9]'],
     location: ['region', 'province', 'state', 'work location', 'office'],
     // "What excites you about our company?" is a question, not a company name.
-    currentEmployer: ['hear about', 'why', 'our', 'about', 'join\\p{L}*', 'interest\\p{L}*', 'excit\\p{L}*'],
+    currentEmployer: [
+      'hear about',
+      'why',
+      'our',
+      'about',
+      'join\\p{L}*',
+      'interest\\p{L}*',
+      'excit\\p{L}*',
+      'worked',
+      'before',
+      'size',
+    ],
   },
   otherPerson: ['emergency', 'referee', 'references?', 'referr\\p{L}*', 'recruiter'],
 };

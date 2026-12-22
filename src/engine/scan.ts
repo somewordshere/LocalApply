@@ -1,3 +1,5 @@
+import { buttonPairs } from './choice';
+import { isNamedTrap, isOutOfSight } from './trap';
 import type { Field, FieldKind, FieldOption } from './types';
 
 const FIELD_SELECTOR =
@@ -17,9 +19,14 @@ const SKIPPED_INPUT_TYPES = new Set([
   'color',
 ]);
 
-/** Site navigation, search and cookie dialogs are never part of an application. */
-const PAGE_CHROME =
-  'nav, header, footer, [role="navigation"], [role="banner"], [role="contentinfo"], [role="search"], [id*="ookie"], [class*="ookie"]';
+/** Site navigation and search are never part of an application. */
+const PAGE_CHROME = 'nav, header, footer, [role="navigation"], [role="banner"], [role="contentinfo"], [role="search"]';
+/** Cookie dialogs aren't either, but pages also put such names on wrappers around everything ("has-cookie-banner"). */
+const COOKIES = '[id*="ookie"], [class*="ookie"]';
+/** An element with at least this many boxes to type in is no cookie dialog. */
+const NOT_A_DIALOG = 3;
+const TYPED_CONTROLS =
+  'textarea, select, input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="submit"], [type="button"])';
 
 /**
  * Whether the control sits in page chrome. The page itself never counts: feature detection and consent scripts
@@ -27,7 +34,12 @@ const PAGE_CHROME =
  */
 function inPageChrome(el: Element): boolean {
   const chrome = el.closest(PAGE_CHROME);
-  return chrome !== null && !chrome.matches('html, body');
+  if (chrome !== null && !chrome.matches('html, body')) return true;
+  for (let node = el.closest(COOKIES); node; node = node.parentElement?.closest(COOKIES) ?? null) {
+    if (node.matches('html, body')) return false;
+    if (node.querySelectorAll(TYPED_CONTROLS).length < NOT_A_DIALOG) return true;
+  }
+  return false;
 }
 
 const REQUIRED_MARK =
@@ -39,11 +51,13 @@ const MAX_LABEL = 200;
 /** LocalApply's own notice and answer card (entrypoints/content.ts): never part of the form. */
 const OWN_UI_ID = 'localapply-ui';
 
-function collect(root: ParentNode, out: HTMLElement[]): void {
-  for (const el of root.querySelectorAll<HTMLElement>(FIELD_SELECTOR)) out.push(el);
+/** The root and every open shadow root below it, LocalApply's own left out. */
+export function shadowRoots(root: ParentNode): ParentNode[] {
+  const roots = [root];
   for (const el of root.querySelectorAll<HTMLElement>('*')) {
-    if (el.shadowRoot && el.id !== OWN_UI_ID) collect(el.shadowRoot, out);
+    if (el.shadowRoot && el.id !== OWN_UI_ID) roots.push(...shadowRoots(el.shadowRoot));
   }
+  return roots;
 }
 
 export function isVisible(el: Element): boolean {
@@ -139,19 +153,40 @@ function groupLabel(inputs: HTMLInputElement[]): string {
   const skip = (el: Element) => optionLabels.has(el);
 
   const first = inputs[0];
-  const group = first.closest('[role="radiogroup"], [role="group"], fieldset');
-  if (group && inputs.every((i) => group.contains(i))) {
-    const legend = group.querySelector('legend');
-    if (legend) return clean(legend.textContent);
-    const referenced = referencedText(group);
-    if (referenced) return referenced;
-    const aria = clean(group.getAttribute('aria-label'));
-    if (aria) return aria;
-  }
+  const own = new Set<Element>(inputs);
   let common: Element | null = first.parentElement;
   while (common && !inputs.every((i) => common!.contains(i))) common = common.parentElement;
-  if (!common) return '';
-  return textOf(common, skip) || nearbyText(common, new Set<Element>(inputs), skip);
+  const nearby = () => (common ? textOf(common, skip) || nearbyText(common, own, skip) : '');
+
+  const group = first.closest('[role="radiogroup"], [role="group"], fieldset');
+  if (group && inputs.every((i) => group.contains(i))) {
+    const named =
+      clean(group.querySelector('legend')?.textContent) ||
+      referencedText(group) ||
+      clean(group.getAttribute('aria-label'));
+    // A fieldset around a whole section ("Personal details") names the section, not this question.
+    const others = [...group.querySelectorAll(FIELD_SELECTOR)].some(
+      (f) => !own.has(f) && (f as HTMLInputElement).type !== 'hidden',
+    );
+    if (named) return (others && common !== group && nearby()) || named;
+  }
+  return nearby();
+}
+
+/** Question text of a pair of yes/no buttons: the label of the hidden control between them, or what is above. */
+function pairLabel(parent: Element, buttons: HTMLElement[]): string {
+  const hidden = parent.querySelector('input');
+  const root = parent.getRootNode() as Document | ShadowRoot;
+  const linked =
+    hidden?.labels?.[0] ??
+    [...root.querySelectorAll('label[for]')].find((l) => hidden?.name && l.getAttribute('for') === hidden.name);
+  const own = new Set<Element>([...buttons, ...parent.querySelectorAll('input')]);
+  return (
+    clean(linked?.textContent) ||
+    referencedText(parent) ||
+    clean(parent.getAttribute('aria-label')) ||
+    nearbyText(parent, own)
+  );
 }
 
 function optionLabel(el: HTMLInputElement): string {
@@ -183,13 +218,19 @@ function usable(el: HTMLElement, kind: FieldKind): boolean {
   const control = el as HTMLInputElement;
   if (inPageChrome(el)) return false;
   if (control.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+  // A disabled fieldset disables everything in it but its legend.
+  const disabled = el.closest('fieldset[disabled]');
+  if (disabled && !disabled.querySelector('legend')?.contains(el)) return false;
   if (el.getAttribute('aria-hidden') === 'true') return false;
   if (control.readOnly && kind !== 'combobox') return false;
   // File inputs, radios and checkboxes are routinely hidden behind styled replacements.
   if (kind === 'file') return true;
   if (kind === 'radio' || kind === 'checkbox')
     return isVisible(el) || (el.parentElement ? isVisible(el.parentElement) : false);
-  return isVisible(el);
+  if (!isVisible(el)) return false;
+  // Only boxes to type in: the inputs of custom dropdowns are often tiny or see-through by design.
+  const typed = kind === 'text' || kind === 'textarea' || kind === 'date';
+  return !(typed && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && isOutOfSight(el));
 }
 
 function describe(el: HTMLElement, kind: FieldKind, label: string, options: FieldOption[]): Field {
@@ -235,10 +276,10 @@ export function fieldOf(target: Element): Field | null {
 
 /** Finds every fillable control under root, including inside open shadow roots. */
 export function scan(root: ParentNode): Field[] {
-  const found: HTMLElement[] = [];
-  collect(root, found);
-  const elements = [...new Set(found)];
+  const roots = shadowRoots(root);
+  const elements = [...new Set(roots.flatMap((r) => [...r.querySelectorAll<HTMLElement>(FIELD_SELECTOR)]))];
   const all = new Set<Element>(elements);
+  const pairs = buttonPairs(roots);
 
   const fields: Field[] = [];
   const radioGroups = new Map<string, HTMLInputElement[]>();
@@ -247,6 +288,8 @@ export function scan(root: ParentNode): Field[] {
   for (const el of elements) {
     const kind = kindOf(el);
     if (!kind || !usable(el, kind)) continue;
+    // The hidden checkbox behind a pair of yes/no buttons is not a question of its own.
+    if (el.parentElement && pairs.has(el.parentElement)) continue;
 
     if (kind === 'radio') {
       const radio = el as HTMLInputElement;
@@ -273,7 +316,14 @@ export function scan(root: ParentNode): Field[] {
       el instanceof HTMLSelectElement ? [...el.options].map((o) => ({ text: o.text, value: o.value, el: o })) : [];
     const label = labelOf(el);
     if (LANGUAGE_SWITCH.test(label)) continue;
-    fields.push(describe(el, kind, label, options));
+    const field = describe(el, kind, label, options);
+    if (!isNamedTrap(`${label} ${field.placeholder}`, field.attrs)) fields.push(field);
+  }
+
+  for (const [parent, buttons] of pairs) {
+    if (inPageChrome(parent) || !isVisible(parent) || buttons.some((b) => b.disabled)) continue;
+    const options = buttons.map((b) => ({ text: clean(b.textContent), value: b.value, el: b }));
+    fields.push(describe(buttons[0], 'radio', pairLabel(parent, buttons), options));
   }
 
   for (const radios of radioGroups.values()) {

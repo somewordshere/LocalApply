@@ -52,7 +52,14 @@ export default defineConfig({
   }),
   // The source zip is what addons.mozilla.org reviewers rebuild from; releases, store material and docs are not part of the build.
   zip: {
-    excludeSources: ['releases/**', 'store/**', 'docs/**', 'scripts/store-assets.mjs', 'tests/e2e/**'],
+    excludeSources: [
+      'releases/**',
+      'store/**',
+      'docs/**',
+      'scripts/store-assets.mjs',
+      'scripts/audit-live.mjs',
+      'tests/e2e/**',
+    ],
   },
   vite: () => ({ plugins: [tailwindcss(), noRawHtml()] }),
 });

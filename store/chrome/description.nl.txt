@@ -1,36 +1,42 @@
 Gratis. Geen account. Geen abonnement. Je gegevens blijven op je eigen computer.
 
-Solliciteren betekent in elk formulier dezelfde gegevens typen. LocalApply bewaart ze in één profiel, alleen in je browser, en vult de geopende sollicitatie in met één klik. Geen registratie, niets te betalen en geen server waar je cv naartoe gaat. Jij controleert het formulier en drukt zelf op Versturen.
+Elke sollicitatie vraagt hetzelfde: naam, adres, telefoon, werkervaring, salaris, startdatum, cv. Bewaar het één keer en LocalApply vult het geopende formulier in één klik in. Jij controleert het en verstuurt het zelf.
+
+WAAROM LOCALAPPLY
+• Helemaal gratis. Er is geen betaald abonnement en je hebt geen account nodig.
+• Privé. Geen server, geen AI, geen statistieken. De extensie doet geen netwerkverzoeken: je gegevens komen alleen bij de site waarvan je het formulier invult.
+• Niets verzonnen. Er wordt alleen ingevuld wat jij hebt bewaard. Vragen waar je geen antwoord op hebt, blijven open voor jou.
+• Acht talen. Leest formulieren in het Nederlands, Engels, Duits, Frans, Spaans, Italiaans, Portugees en Pools, en spreekt ze zelf alle acht.
 
 WAT HET INVULT
-• Naam, e-mail, telefoon (ook met landcodekiezer), adres en geboortedatum
-• LinkedIn-, GitHub-, Xing- en portfoliolinks
-• Salarisindicatie, opzegtermijn, vroegste startdatum en jaren ervaring
-• Vragen over werkvergunning, visumsponsoring en verhuizen
-• Talen en niveau, rijbewijs, reisbereidheid en salarisrange
-• Je motivatiebrief en bewaarde antwoorden, met {company} en {position} vervangen door werkgever en functietitel
-• Werkervaring en opleiding, één item per blok in formulieren met meerdere banen of scholen, en je hoogst genoten opleiding
-• Meerdere profielen, bijvoorbeeld één per taal of soort functie, te kiezen in het venster van de extensie
-• Cv en motivatiebrief als bestand, en de tekst van de motivatiebrief
-• Antwoorden die je zelf op nieuwe vragen typt: LocalApply biedt aan ze te bewaren voor het volgende formulier
-• Elk los veld via de rechtermuisknop, met een van je gegevens of bewaarde antwoorden
-• Sollicitaties over meerdere pagina’s, stap voor stap, en extra baan- of opleidingsblokken als het formulier een knop Toevoegen heeft
+• Naam, e-mail, telefoon met landcode, adres en geboortedatum
+• Links naar LinkedIn, GitHub, Xing en portfolio
+• Werkervaring en opleiding, één item per blok, en je hoogste diploma
+• Salarisindicatie, opzegtermijn, startdatum en jaren ervaring
+• Werkvergunning, visum, verhuizen, reizen, rijbewijs en talen
+• Cv en motivatiebrief, als bestand of als tekst
+• Je bewaarde antwoorden: beantwoord een nieuwe vraag één keer en LocalApply biedt aan het antwoord te bewaren voor het volgende formulier
+• {company} en {position} in je brief en antwoorden worden de werkgever en de functietitel
 
-WAAR HET WERKT
-Werkt op de formulieren van de meeste sollicitatiesystemen en op gewone vacaturepagina’s van bedrijven, ook in ingesloten frames. Sommige van de meest gebruikte vacaturesites krijgen een eigen aanpak. Formulierlabels worden herkend in het Nederlands, Engels, Duits, Frans, Spaans, Italiaans, Portugees en Pools.
+ZO WERKT HET
+1. Vul je gegevens één keer in op de profielpagina. Een korte welkomstpagina brengt je erheen.
+2. Open een sollicitatie, klik op de knop in de werkbalk en dan op "Deze pagina invullen", of druk op Alt+Shift+F.
+3. Controleer het resultaat. Ingevulde velden hebben een groene rand, open verplichte vragen een gestippelde oranje. "Ongedaan maken" zet de velden terug.
 
-ZO GEBRUIK JE HET
-1. Vul je gegevens één keer in op de profielpagina. Na de installatie brengt een korte welkomstpagina je erheen.
-2. Open een sollicitatie, klik op de LocalApply-knop in de werkbalk en dan op "Deze pagina invullen", of druk op "Alt+Shift+F".
-3. Controleer het resultaat. Ingevulde velden krijgen een doorgetrokken groene rand; verplichte vragen die open blijven krijgen een gestippelde oranje rand en staan in een lijst, zodat je ze kunt aanvullen. "Ongedaan maken" zet de velden terug. Antwoorden die je zelf typt worden aangeboden om te bewaren, en met de rechtermuisknop vul je elk los veld.
+EN VERDER
+• Sollicitaties over meerdere pagina’s worden stap voor stap ingevuld terwijl je verdergaat. Je kunt dit uitzetten.
+• Heeft het formulier te weinig blokken voor je banen of opleidingen, dan biedt LocalApply aan ze toe te voegen.
+• Maak meerdere profielen, bijvoorbeeld één per taal of soort functie.
+• Met de rechtermuisknop vul je één los veld in.
+• Een logboek op je computer laat zien waar je hebt gesolliciteerd, met status en notities, en meldt het als je al eerder bij een bedrijf solliciteerde. Exporteer het als CSV of zet het uit.
 
-VEILIG VAN OPZET
-• Je profiel en documenten worden alleen in je browser op je computer bewaard.
-• Geen account, geen server, geen AI, geen statistieken. De extensie doet geen netwerkverzoeken.
+JIJ HOUDT DE CONTROLE
 • Klikt nooit op "Versturen" of "Volgende" en vinkt nooit toestemmingsvakjes aan.
 • Laat velden die je al hebt ingevuld met rust.
 • Exporteer je profiel naar een bestand of verwijder alles met één klik.
-• Ook het logboek van ingevulde sollicitaties, met status, notities en functieomschrijving, blijft op je computer, en het venster van de extensie meldt het als je al eerder bij een bedrijf solliciteerde; zet het uit, wis het of exporteer het als CSV.
 
-WAAROM HET TOEGANG TOT ALLE WEBSITES VRAAGT
-Sollicitaties staan op duizenden sites van werkgevers en recruiters, vaak in ingesloten frames, dus LocalApply moet formulieren op elke pagina kunnen invullen. Het leest en vult een formulier alleen als jij dat vraagt. Het doet geen netwerkverzoeken.
+WAAR HET WERKT
+Op de formulieren van de meeste sollicitatiesystemen en op gewone vacaturepagina’s van bedrijven, ook in ingesloten frames. Sommige veelgebruikte vacaturesites krijgen een eigen aanpak.
+
+WAAROM HET TOEGANG TOT ALLE WEBSITES NODIG HEEFT
+Sollicitaties staan op duizenden sites van werkgevers en recruiters, vaak in ingesloten frames, dus LocalApply moet op elke pagina een formulier kunnen invullen. Het vult een formulier alleen in als jij dat vraagt, en daarna de volgende stappen van diezelfde sollicitatie, tenzij je dat uitzet.

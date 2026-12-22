@@ -1,6 +1,7 @@
 import type { StoredFile } from '../profile/schema';
+import { isChosen } from './choice';
 import { isVisible } from './scan';
-import { norm, pickOption } from './text';
+import { norm, pickOption, type PickRules } from './text';
 import type { Field } from './types';
 
 export function fire(el: Element, type: string): void {
@@ -30,11 +31,14 @@ export function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement | HTML
   else el.value = value;
 }
 
-function typeInto(el: HTMLInputElement | HTMLTextAreaElement, value: string): boolean {
+/** Types the first candidate the box has room for. Half a phone number or letter is worse than none. */
+export function typeInto(el: HTMLInputElement | HTMLTextAreaElement, candidates: string[]): boolean {
   const max = el.maxLength > 0 ? el.maxLength : Infinity;
+  const value = candidates.find((c) => c.length <= max);
+  if (value === undefined) return false;
   fire(el, 'focus');
   fire(el, 'focusin');
-  setNativeValue(el, value.slice(0, max));
+  setNativeValue(el, value);
   fire(el, 'input');
   fire(el, 'change');
   fire(el, 'blur');
@@ -80,8 +84,18 @@ function toFile(stored: StoredFile): File {
   return new File([bytes], stored.name, { type: stored.type || 'application/pdf' });
 }
 
-export function attachFile(el: HTMLInputElement, stored: StoredFile): boolean {
+/** How long a page that uploads a file by itself has to show its name. */
+const UPLOAD_MS = 4000;
+
+/**
+ * Puts the file into the upload. Some pages send it off at once and empty the box again (rexx systems): there it
+ * counts as attached once the form shows its name.
+ */
+export async function attachFile(el: HTMLInputElement, stored: StoredFile): Promise<boolean> {
   if (typeof DataTransfer === 'undefined') return false;
+  const around = el.form ?? el.ownerDocument.body;
+  const timesNamed = () => (around.textContent ?? '').split(stored.name).length;
+  const before = timesNamed();
   try {
     const transfer = new DataTransfer();
     transfer.items.add(toFile(stored));
@@ -89,26 +103,47 @@ export function attachFile(el: HTMLInputElement, stored: StoredFile): boolean {
   } catch {
     return false;
   }
+  if (el.files?.length !== 1) return false;
   fire(el, 'input');
   fire(el, 'change');
-  return el.files?.length === 1;
+  for (const deadline = Date.now() + UPLOAD_MS; el.files.length !== 1 && timesNamed() <= before;) {
+    if (Date.now() > deadline) return false;
+    await sleep(100);
+  }
+  return true;
 }
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function listOptions(el: HTMLElement): HTMLElement[] {
+/** How to go about a field, beyond the values to try. */
+export interface FillRules extends PickRules {
+  /** What to type into a searchable dropdown, when that differs from the values to look for in its list. */
+  search?: string[];
+  /** A plain text box with its own list of suggestions, one of which must be picked: their selector. */
+  suggestions?: string;
+  /** The list comes from a server, as for places, and may take longer. */
+  slow?: boolean;
+  /** What to choose instead, once a custom dropdown shows its choices; undefined when they call for nothing special. */
+  onceShown?: (options: string[]) => string[] | undefined;
+  /** Called when a custom dropdown showed no choices at all: its page code may not have started yet. */
+  stayedShut?: () => void;
+}
+
+function listOptions(el: HTMLElement, selector = '[role="option"]'): HTMLElement[] {
   const controlled = (el.getAttribute('aria-controls') || el.getAttribute('aria-owns') || '')
     .split(/\s+/)
     .filter(Boolean)
     .map((id) => el.ownerDocument.getElementById(id))
     .filter((n): n is HTMLElement => Boolean(n));
-  const roots: ParentNode[] = controlled.length ? controlled : [el.getRootNode() as ParentNode, el.ownerDocument];
+  // select2 points at the box that shows the choice instead of the list; that says nothing about where the list is.
+  const lists = controlled.filter((n) => !el.contains(n));
+  const roots: ParentNode[] = lists.length ? lists : [el.getRootNode() as ParentNode, el.ownerDocument];
   const seen = new Set<HTMLElement>();
   for (const root of roots) {
     // Hidden options belong to other dropdowns that are closed, not to the one just opened.
-    for (const option of root.querySelectorAll<HTMLElement>('[role="option"]')) {
+    for (const option of root.querySelectorAll<HTMLElement>(selector)) {
       if (isVisible(option)) seen.add(option);
     }
   }
@@ -118,35 +153,49 @@ function listOptions(el: HTMLElement): HTMLElement[] {
 const COMBOBOX_TIMEOUT_MS = 1500;
 /** Later search terms get less time: the list has usually loaded by then. */
 const RETYPE_TIMEOUT_MS = 600;
+/** Lists that come from a server. */
+const SLOW_TIMEOUT_MS = 3000;
 const MAX_SEARCH_TERMS = 5;
+const FOCUS_SETTLE_MS = 30;
 
 /** Opens a custom dropdown, waits for its options and clicks the matching one. */
-async function fillCombobox(el: HTMLElement, candidates: string[]): Promise<boolean> {
+async function fillCombobox(el: HTMLElement, candidates: string[], rules: FillRules): Promise<boolean> {
   const typed = el instanceof HTMLInputElement && !el.readOnly;
   // A dropdown button that already shows the wanted choice (a preselected phone country, say).
   if (!(el instanceof HTMLInputElement)) {
     const shown = `${el.getAttribute('aria-label') ?? ''} ${el.textContent ?? ''}`;
-    if (pickOption([{ text: shown, ref: true }], candidates)) return true;
+    if (pickOption([{ text: shown, ref: true }], candidates, rules)) return true;
   }
   el.focus();
-  press(el);
+  // react-select opens on a press only once it knows it has the focus, which takes React a moment.
+  await sleep(FOCUS_SETTLE_MS);
+  if (el.getAttribute('aria-expanded') !== 'true') press(el);
 
   // A searchable dropdown only lists what matches the typed text, so each alternative
   // ("Deutschland", then "Germany") gets typed in turn. A plain one lists everything at once.
-  const terms = typed ? [...new Map(candidates.map((c) => [norm(c), c])).values()].slice(0, MAX_SEARCH_TERMS) : [''];
+  const search = rules.search ?? candidates;
+  let shown = false;
+  const terms = typed ? [...new Map(search.map((c) => [norm(c), c])).values()].slice(0, MAX_SEARCH_TERMS) : [''];
   for (const [i, term] of terms.entries()) {
     if (typed) {
+      // Some lists (Lever's) start searching on the keys, not on the text.
+      const key = { key: term.slice(-1), bubbles: true, composed: true };
+      el.dispatchEvent(new KeyboardEvent('keydown', key));
       setNativeValue(el as HTMLInputElement, term);
       fire(el, 'input');
+      el.dispatchEvent(new KeyboardEvent('keyup', key));
     }
-    const deadline = Date.now() + (i === 0 ? COMBOBOX_TIMEOUT_MS : RETYPE_TIMEOUT_MS);
+    const wait = rules.slow ? SLOW_TIMEOUT_MS : i === 0 ? COMBOBOX_TIMEOUT_MS : RETYPE_TIMEOUT_MS;
+    const deadline = Date.now() + wait;
     while (Date.now() < deadline) {
       await sleep(100);
-      const options = listOptions(el);
+      const options = listOptions(el, rules.suggestions);
       if (!options.length) continue;
+      shown = true;
       const match = pickOption(
         options.map((o) => ({ text: o.textContent ?? '', ref: o })),
-        candidates,
+        rules.onceShown?.(options.map((o) => o.textContent ?? '')) ?? candidates,
+        rules,
       );
       if (match) {
         press(match);
@@ -155,6 +204,7 @@ async function fillCombobox(el: HTMLElement, candidates: string[]): Promise<bool
     }
   }
 
+  if (!shown) rules.stayedShut?.();
   // Nothing matched: take the search text back out and close the list rather than leave it covering the form.
   if (typed) {
     setNativeValue(el as HTMLInputElement, '');
@@ -179,7 +229,7 @@ export function hasValue(field: Field): boolean {
   switch (field.kind) {
     case 'radio':
     case 'checkgroup':
-      return field.options.some((o) => (o.el as HTMLInputElement).checked);
+      return field.options.some((o) => isChosen(o.el));
     case 'checkbox':
       return (el as HTMLInputElement).checked;
     case 'file':
@@ -211,10 +261,25 @@ export function hasValue(field: Field): boolean {
   }
 }
 
+/** Page code marks a pressed button a moment after the click. */
+const PRESSED_TIMEOUT_MS = 500;
+
+/** Chooses a radio button, checkbox or yes/no button. Resolves to whether it ended up chosen. */
+async function choose(option: HTMLElement): Promise<boolean> {
+  if (isChosen(option)) return true;
+  option.click();
+  if (option instanceof HTMLInputElement) return option.checked;
+  for (const deadline = Date.now() + PRESSED_TIMEOUT_MS; !isChosen(option) && Date.now() < deadline;) await sleep(25);
+  return isChosen(option);
+}
+
 /** Writes the first usable candidate into the field. Resolves to whether a value was set. */
-export async function fillField(field: Field, candidates: string[]): Promise<boolean> {
+export async function fillField(field: Field, candidates: string[], rules: FillRules = {}): Promise<boolean> {
   const el = field.el;
   if (!candidates.length) return false;
+  if (rules.suggestions && el instanceof HTMLInputElement) return fillCombobox(el, candidates, rules);
+  // Only in searched lists: in a fixed one a bare city may be an office to choose, not where someone lives.
+  const fixed = { ...rules, exactly: [] };
 
   switch (field.kind) {
     case 'select': {
@@ -225,6 +290,7 @@ export async function fillField(field: Field, candidates: string[]): Promise<boo
       const option = pickOption(
         usable.map((o) => ({ text: o.text, value: o.value, ref: o })),
         candidates,
+        fixed,
       );
       if (!option) return false;
       setNativeValue(select, option.value);
@@ -233,32 +299,21 @@ export async function fillField(field: Field, candidates: string[]): Promise<boo
       fire(select, 'change');
       return true;
     }
-    case 'radio': {
-      const option = pickOption(
-        field.options.map((o) => ({ text: o.text, value: o.value, ref: o })),
-        candidates,
-      );
-      if (!option) return false;
-      const radio = option.el as HTMLInputElement;
-      if (!radio.checked) radio.click();
-      return radio.checked;
-    }
+    case 'radio':
     case 'checkgroup': {
       const option = pickOption(
         field.options.map((o) => ({ text: o.text, value: o.value, ref: o })),
         candidates,
+        fixed,
       );
-      if (!option) return false;
-      const box = option.el as HTMLInputElement;
-      if (!box.checked) box.click();
-      return box.checked;
+      return option ? choose(option.el) : false;
     }
     case 'checkbox':
       return false;
     case 'combobox':
-      return fillCombobox(el, candidates);
+      return fillCombobox(el, candidates, rules);
     default: {
-      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return typeInto(el, candidates[0]);
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return typeInto(el, candidates);
       return typeIntoEditor(el, candidates[0]);
     }
   }

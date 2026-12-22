@@ -8,7 +8,7 @@ export interface Application {
   date: string;
   company: string;
   position: string;
-  /** The posting's address without query or fragment, which can carry tokens. */
+  /** The posting's address; of the query, which can carry tokens, only what names the job (see logUrl). */
   url: string;
   /** The profile that filled it; '' for the first profile. Missing in entries from before 0.8.0. */
   profile?: string;
@@ -65,6 +65,14 @@ export function watchLog(onChange: () => void): () => void {
   return () => browser.storage.onChanged.removeListener(listener);
 }
 
+const sameTitle = (a: string, b: string) => !a || !b || a.toLowerCase() === b.toLowerCase();
+
+/** Some sites show every posting at one address, so a different job title there is a different application. */
+const samePosting = (a: Application, job: Job, now: Date) =>
+  a.url === job.url &&
+  sameTitle(a.position, job.position ?? '') &&
+  now.getTime() - Date.parse(a.date) < SAME_APPLICATION_MS;
+
 /** Notes a filled application, newest first; the same page within a day refreshes its entry. Off means nothing is kept. */
 export async function recordApplication(
   entry: Omit<Application, 'id' | 'date' | 'status' | 'notes'>,
@@ -72,7 +80,7 @@ export async function recordApplication(
 ): Promise<void> {
   if (!(await loadLogSetting())) return;
   const log = await loadLog();
-  const recent = log.find((a) => a.url === entry.url && now.getTime() - Date.parse(a.date) < SAME_APPLICATION_MS);
+  const recent = log.find((a) => samePosting(a, entry, now));
   const updated: Application = {
     id: recent?.id ?? crypto.randomUUID(),
     date: now.toISOString(),
@@ -95,7 +103,8 @@ export async function recordApplication(
 export function earlierApplications(log: Application[], job: Job, now = new Date()): Application[] {
   const company = companyKey(job.company ?? '');
   return log.filter((a) => {
-    if (job.url && a.url === job.url) return now.getTime() - Date.parse(a.date) >= SAME_APPLICATION_MS;
+    if (samePosting(a, job, now)) return false;
+    if (job.url && a.url === job.url && sameTitle(a.position, job.position ?? '')) return true;
     return Boolean(company) && companyKey(a.company) === company;
   });
 }
@@ -113,11 +122,31 @@ export async function clearLog(): Promise<void> {
   await saveLog([]);
 }
 
-/** The address as kept in the log: origin and path, nothing that could identify a session. */
+/** Parameters that say which job an address is about: "?gh_jid=4567". Names without "_", "-" and capitals. */
+const JOB_PARAMETERS = new Set(
+  (
+    'ghjid jid jobid jk job currentjobid joboffer jobofferid offerid jobreqid reqid requisitionid careerjobreqid careerns ' +
+    'vacancy vacancyid positionid postingid jobpostingid stelle stellenid jobnr yid'
+  ).split(' '),
+);
+/** Short codes only: a longer value, or one with other signs, may say who is applying. */
+const JOB_CODE = /^[\w-]{1,40}$/;
+
+function namesTheJob(name: string, value: string, all: URLSearchParams): boolean {
+  const key = name.toLowerCase().replace(/[^a-z]/g, '');
+  if (JOB_PARAMETERS.has(key)) return JOB_CODE.test(value);
+  // An "id" can be anyone's; only a plain number is taken for the posting's.
+  if (key === 'id' || key === 'nr') return /^\d{1,12}$/.test(value);
+  // SuccessFactors opens a posting only together with the employer's code.
+  return key === 'company' && all.has('career_job_req_id') && JOB_CODE.test(value);
+}
+
+/** The address as kept in the log: origin, path and what names the job, nothing that could identify a session. */
 export function logUrl(href: string): string {
   try {
     const url = new URL(href);
-    return url.origin + url.pathname;
+    const kept = [...url.searchParams].filter(([name, value]) => namesTheJob(name, value, url.searchParams));
+    return url.origin + url.pathname + (kept.length ? `?${new URLSearchParams(kept)}` : '');
   } catch {
     return '';
   }

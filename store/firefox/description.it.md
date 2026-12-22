@@ -1,46 +1,49 @@
 **Gratis. Nessun account. Nessun abbonamento. I tuoi dati restano sul tuo computer.**
 
-Basta ricopiare il CV in ogni candidatura. LocalApply salva i tuoi dati una volta, solo nel tuo browser, e compila i moduli di candidatura con un clic: nome, contatti, indirizzo, link, RAL desiderata, disponibilità e CV. Nessuna registrazione, niente da pagare. Il controllo resta a te: controlla il modulo e invialo tu.
+Ogni candidatura chiede le stesse cose: nome, indirizzo, telefono, esperienze, RAL, data di inizio, CV. Salvale una volta e LocalApply compila il modulo aperto con un clic. Tu lo controlli e lo invii.
 
-**Perché chi cerca lavoro lo usa**
+**Perché LocalApply**
 
-- **Candidati più in fretta.** La parte ripetitiva di una candidatura si fa con un clic, e il tuo tempo va alle domande che contano.
-- **I tuoi dati restano privati.** Il tuo profilo resta nel browser, sul tuo computer. Nessun account, nessun server, nessuna IA, nessun tracciamento.
-- **Candidati in qualsiasi lingua.** Riconosce le etichette dei moduli in italiano, inglese, tedesco, francese, spagnolo, olandese, portoghese e polacco.
-- **Rispondi una volta sola.** Salva la risposta a una domanda ricorrente come «Come ci hai conosciuto?» e verrà inserita la volta successiva.
-- **Come piace a te.** Interfaccia in otto lingue, cinque palette di colori, tema chiaro o scuro.
-- **Ogni domanda una volta sola.** Scrivi la risposta a una domanda nuova come «Perché vuoi lavorare con noi?» e LocalApply propone di salvarla; la prossima volta viene compilata per te.
+- **Tutto gratis.** Nessun piano a pagamento e nessun account da creare.
+- **Privato.** Nessun server, nessuna IA, nessuna statistica. L’estensione non effettua richieste di rete: i tuoi dati arrivano solo al sito di cui compili il modulo.
+- **Niente di inventato.** Scrive solo ciò che hai salvato. Le domande per cui non hai una risposta restano aperte per te.
+- **Otto lingue.** Legge moduli in italiano, inglese, tedesco, francese, spagnolo, olandese, portoghese e polacco, e parla tutte e otto le lingue.
 
 **Cosa compila**
 
-- Nome, e-mail, telefono (anche con selettore del prefisso), indirizzo e data di nascita
+- Nome, e-mail, telefono con prefisso, indirizzo e data di nascita
 - Link a LinkedIn, GitHub, Xing e portfolio
-- RAL desiderata, preavviso, data di inizio più vicina e anni di esperienza
-- Domande su permesso di lavoro, visto e disponibilità al trasferimento
-- Lingue e livello, patente, disponibilità a viaggiare e fascia di stipendio
-- Lettera di presentazione e risposte salvate, con {company} e {position} sostituiti da azienda e ruolo
-- Esperienze e istruzione, una voce per blocco nei moduli con più lavori o scuole, e il titolo di studio più alto
-- Più profili, ad esempio uno per lingua o tipo di lavoro, da scegliere nella finestra dell’estensione
-- CV e lettera di presentazione come file, e testo della lettera
-- Candidature su più pagine, passo dopo passo, e blocchi di lavoro o di studio in più quando il modulo ha un pulsante Aggiungi
+- Esperienze e istruzione, una voce per blocco, e il titolo di studio più alto
+- RAL desiderata, preavviso, data di inizio e anni di esperienza
+- Permesso di lavoro, visto, trasferimento, trasferte, patente e lingue
+- CV e lettera di presentazione, come file o come testo
+- Le tue risposte salvate: rispondi una volta a una domanda nuova e LocalApply propone di conservarla per il prossimo modulo
+- {company} e {position} nella lettera e nelle risposte diventano l’azienda e il ruolo
 
-**Dove funziona**
+**Come funziona**
 
-Greenhouse, Ashby, Personio, Recruitee, Teamtailor e le normali pagine carriere delle aziende, con una gestione dedicata per Workday, Lever, SmartRecruiters, SAP SuccessFactors e LinkedIn Easy Apply. Riconosce anche Workable, iCIMS, Taleo, softgarden, d.vinci, rexx, Umantis e JOIN.
+1. Inserisci i tuoi dati una volta nella pagina del profilo. Una breve pagina di benvenuto ti ci porta.
+2. Apri una candidatura, fai clic sul pulsante nella barra degli strumenti e poi su **Compila questa pagina**, oppure premi **Alt+Maiusc+F**.
+3. Controlla il risultato. I campi compilati hanno un bordo verde; le domande obbligatorie ancora aperte, un bordo arancione tratteggiato. **Annulla** rimette i campi com’erano.
 
-**Come si usa**
+**E inoltre**
 
-1. Inserisci i tuoi dati una volta nella pagina del profilo. Dopo l’installazione, una breve pagina di benvenuto ti ci porta.
-2. Apri una candidatura, fai clic sul pulsante LocalApply nella barra degli strumenti e poi su **Compila questa pagina**, oppure premi **Alt+Maiusc+F**.
-3. Controlla il risultato. I campi compilati hanno un bordo verde continuo; le domande obbligatorie rimaste senza risposta hanno un bordo arancione tratteggiato e sono elencate perché tu possa completarle. **Annulla** rimette i campi com’erano. Le risposte che scrivi tu vengono proposte per il salvataggio, e un clic destro compila qualsiasi campo.
+- Le candidature su più pagine vengono compilate passo dopo passo mentre vai avanti. Puoi disattivarlo.
+- Se il modulo ha pochi blocchi per i tuoi lavori o studi, LocalApply propone di aggiungerne.
+- Crea più profili, ad esempio uno per lingua o tipo di lavoro.
+- Con il clic destro compili un solo campo.
+- Un registro sul tuo computer mostra dove hai inviato una candidatura, con stato e note, e ti avvisa se l’azienda c’è già. Esportalo in CSV o disattivalo.
 
-**Sicuro per costruzione**
+**Il controllo resta a te**
 
 - Non preme mai «Invia» o «Avanti» e non spunta mai caselle di consenso.
 - Lascia invariati i campi che hai già compilato.
 - Esporta il profilo in un file o elimina tutto con un clic.
-- Anche il registro delle candidature compilate, con stato, note e descrizione del lavoro, resta sul tuo computer, e la finestra dell’estensione ti avvisa se hai già inviato una candidatura a un’azienda; disattivalo, svuotalo o esportalo in CSV.
 
-**Perché chiede l’accesso a tutti i siti**
+**Dove funziona**
 
-Le candidature si trovano su migliaia di siti di aziende e di selezione, spesso dentro frame incorporati, quindi LocalApply deve poter compilare moduli su qualsiasi pagina. Legge e compila un modulo solo quando glielo chiedi. Non effettua richieste di rete.
+Provato su annunci reali su Greenhouse, Lever, Ashby, Personio, Recruitee, Teamtailor, Workable, softgarden, d.vinci, rexx e Umantis, e pensato anche per le normali pagine carriere. Sono supportati anche Workday, SmartRecruiters, SAP SuccessFactors, LinkedIn Easy Apply, iCIMS, Taleo e JOIN, ma sono meno testati; le segnalazioni sono benvenute.
+
+**Perché serve l’accesso a tutti i siti**
+
+Le candidature si trovano su migliaia di siti di aziende e di selezione, spesso dentro frame incorporati, quindi LocalApply deve poter compilare un modulo su qualsiasi pagina. Compila un modulo solo quando glielo chiedi, e poi i passi successivi della stessa candidatura, a meno che tu non lo disattivi.

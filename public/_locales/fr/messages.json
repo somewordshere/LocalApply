@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "LocalApply – Candidatures en un clic, sans compte ni abonnement",
+    "message": "LocalApply – Remplissage automatique de candidatures, sans compte",
     "description": "Extension name in Chrome and the Chrome Web Store (≤ 75 characters)."
   },
   "extNameFirefox": {
-    "message": "LocalApply – Candidatures en un clic, sans compte",
+    "message": "LocalApply – Remplissage auto de candidatures",
     "description": "Extension name in Firefox and on addons.mozilla.org (≤ 50 characters)."
   },
   "extDescription": {

@@ -2,10 +2,10 @@
 
 Add under "Manage translations" → Português. The extension's own interface is available in this language too (switchable on the profile page).
 
-## Name (47 / 50 characters)
+## Name (46 / 50 characters)
 
 ```
-LocalApply – Candidaturas num clique, sem conta
+LocalApply – Preencher candidaturas de emprego
 ```
 
 ## Summary (up to 250 characters)

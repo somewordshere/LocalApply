@@ -1,10 +1,10 @@
 {
   "extName": {
-    "message": "LocalApply – Wypełnianie aplikacji o pracę, bez konta i subskrypcji",
+    "message": "LocalApply – Automatyczne wypełnianie aplikacji o pracę, bez konta",
     "description": "Extension name in Chrome and the Chrome Web Store (≤ 75 characters)."
   },
   "extNameFirefox": {
-    "message": "LocalApply – Wypełnianie aplikacji, bez konta",
+    "message": "LocalApply – Autouzupełnianie aplikacji o pracę",
     "description": "Extension name in Firefox and on addons.mozilla.org (≤ 50 characters)."
   },
   "extDescription": {

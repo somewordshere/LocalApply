@@ -5,7 +5,7 @@ Add under "Manage translations" → Deutsch. The extension's own interface is av
 ## Name (46 / 50 characters)
 
 ```
-LocalApply – Bewerbungen ausfüllen, ohne Konto
+LocalApply – Bewerbungen automatisch ausfüllen
 ```
 
 ## Summary (up to 250 characters)

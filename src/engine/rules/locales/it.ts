@@ -1,11 +1,13 @@
 import type { Locale } from '../types';
 
-const ORGANISATION = ['azienda', 'utente'];
+const NOT_A_PERSON = ['azienda', 'utente', 'datore', 'scuola', 'universita', 'istituto'];
 
 export const it: Locale = {
   fields: {
     coverLetterFile: ['lettera di presentazione'],
+    permitType: ['titolo di soggiorno'],
     workAuthorized: ['permesso di lavoro'],
+    needsSponsorship: ['(?:bisogno|necessit\\p{L}*) (?:\\p{L}+ ){0,3}(?:permesso di lavoro|visto)'],
     willingToRelocate: ['trasferi\\p{L}*'],
     willingToTravel: ['disponibilita a viaggiare', 'trasferte'],
     drivingLicence: ['patente(?: di guida)?'],
@@ -13,6 +15,7 @@ export const it: Locale = {
     salaryMin: ['(?:stipendio|ral|retribuzione) minim\\p{L}*'],
     salaryMax: ['(?:stipendio|ral|retribuzione) massim\\p{L}*'],
     salaryCurrency: ['valuta'],
+    salaryPeriod: ['periodicita'],
     salary: ['retribuzione', 'ral', 'stipendio'],
     noticePeriod: ['preavviso'],
     workStart: ['data di inizio (?:del )?(?:rapporto|lavoro|impiego)'],
@@ -36,11 +39,12 @@ export const it: Locale = {
     dateOfBirth: ['data di nascita'],
     nationality: ['nazionalita', 'cittadinanza'],
     houseNumber: ['numero civico'],
-    postcode: ['cap'],
+    postcode: ['codice postale', 'cap (?:di )?residenza'],
     city: ['citta', 'comune'],
     state: ['provincia', 'regione'],
     country: ['paese', 'nazione'],
-    street: ['indirizzo', 'via'],
+    street: ['indirizzo', 'via (?:e )?(?:numero|n|piazza)'],
+    location: ['citta (?:e )?paese'],
     currentTitle: ['posizione attuale'],
     currentEmployer: ['azienda', 'datore di lavoro'],
     educationLevel: ['livello di istruzione', 'grado di istruzione', 'titolo di studio piu alto'],
@@ -54,9 +58,18 @@ export const it: Locale = {
     degree: ['titolo di studio', 'laurea'],
   },
   exclude: {
-    fullName: ORGANISATION,
-    firstName: ORGANISATION,
-    lastName: ORGANISATION,
+    fullName: NOT_A_PERSON,
+    firstName: NOT_A_PERSON,
+    lastName: NOT_A_PERSON,
+    workAuthorized: ['bisogno', 'necessit\\p{L}*'],
+    yearsOfExperience: ['esperienza con'],
+    city: ['paese'],
+    country: ['citta'],
+  },
+  // On their own only: "via" and "cap" are also English words ("Applied via", "salary cap").
+  exact: {
+    street: ['via'],
+    postcode: ['cap'],
   },
   otherPerson: ['emergenza'],
 };

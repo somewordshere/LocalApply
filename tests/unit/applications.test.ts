@@ -67,6 +67,23 @@ describe('application log', () => {
     expect(logUrl('not a url')).toBe('');
   });
 
+  it('keeps the parameters that say which job it is, and no others', () => {
+    const kept = (query: string) => logUrl('https://jobs.example/apply?' + query).split('?')[1] ?? '';
+    for (const query of [
+      'gh_jid=4567',
+      'jobId=ab-12',
+      'jk=0123456789abcdef',
+      'currentJobId=99',
+      'id=1234',
+      'career_ns=job_listing&company=Acme&career_job_req_id=77',
+    ])
+      expect(kept(query), query).toBe(query);
+    expect(kept('utm_source=x&gh_jid=4567&token=secret&email=a%40b.example')).toBe('gh_jid=4567');
+    for (const query of ['id=9f8a7b6c5d4e3f2a1b0c', 'company=Acme', 'jobId=a%40b.example', 'sid=1'])
+      expect(kept(query), query).toBe('');
+    expect(kept('jobId=' + 'x'.repeat(80))).toBe('');
+  });
+
   it('exports CSV that spreadsheets read safely', () => {
     const csv = logToCsv([
       {

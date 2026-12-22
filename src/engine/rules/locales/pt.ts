@@ -1,16 +1,21 @@
 import type { Locale } from '../types';
 
+const NOT_A_PERSON = ['empresa', 'empregador', 'universidade', 'escola', 'instituicao'];
+
 export const pt: Locale = {
   fields: {
     coverLetterFile: ['carta de apresentacao'],
     cv: ['curriculo'],
+    permitType: ['situacao migratoria'],
     workAuthorized: ['autorizacao de trabalho'],
+    needsSponsorship: ['precis\\p{L}* (?:\\p{L}+ ){0,3}(?:autorizacao de trabalho|visto)'],
     willingToTravel: ['disponibilidade para viajar', 'viagens de trabalho'],
     drivingLicence: ['(?:carta de conducao|carteira de motorista)'],
     drivingLicenceClass: ['categorias? (?:da |de )?(?:carta|carteira)', '(?:carta de conducao|carteira de motorista)'],
     salaryMin: ['salario minimo'],
     salaryMax: ['salario maximo'],
     salaryCurrency: ['moeda'],
+    salaryPeriod: ['periodicidade'],
     salary: ['salario', 'pretensao salarial'],
     noticePeriod: ['aviso previo'],
     workStart: ['data de inicio (?:do|no) (?:cargo|emprego)'],
@@ -37,12 +42,21 @@ export const pt: Locale = {
     state: ['estado'],
     country: ['pais'],
     street: ['endereco', 'morada', 'rua'],
-    location: ['localizacao'],
+    location: ['localizacao', 'cidade (?:e )?pais'],
     currentEmployer: ['empresa'],
     educationLevel: ['escolaridade', 'nivel de (?:ensino|formacao)', 'habilitacoes literarias'],
     languageLevel: ['nivel de (?:idioma|ingles|alemao|frances|espanhol|italiano|neerlandes|portugues|polaco)'],
     languages: ['idiomas', 'linguas'],
     school: ['universidade'],
     degree: ['grau', 'diploma'],
+  },
+  exclude: {
+    fullName: NOT_A_PERSON,
+    firstName: NOT_A_PERSON,
+    lastName: NOT_A_PERSON,
+    workAuthorized: ['precis\\p{L}*'],
+    yearsOfExperience: ['experiencia com'],
+    city: ['pais'],
+    country: ['cidade'],
   },
 };

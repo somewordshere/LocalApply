@@ -1,11 +1,13 @@
 import type { Locale } from '../types';
 
-const ORGANISATION = ['bedrijf', 'gebruiker'];
+const NOT_A_PERSON = ['bedrijf', 'gebruiker', 'werkgever', 'universiteit', 'opleiding'];
 
 export const nl: Locale = {
   fields: {
     coverLetterFile: ['motivatiebrief'],
+    permitType: ['verblijfsstatus'],
     workAuthorized: ['werkvergunning'],
+    needsSponsorship: ['(?:werkvergunning|visum) nodig'],
     willingToRelocate: ['verhuiz\\p{L}*'],
     willingToTravel: ['bereid (?:om )?te reizen', 'reisbereid\\p{L}*', 'zakenreizen'],
     drivingLicence: ['rijbewijs'],
@@ -13,6 +15,7 @@ export const nl: Locale = {
     salaryMin: ['minimum ?salaris', 'salaris vanaf'],
     salaryMax: ['maximum ?salaris', 'salaris tot'],
     salaryCurrency: ['valuta'],
+    salaryPeriod: ['(?:salaris|betalings)(?:periode|termijn)'],
     salary: ['salaris\\p{L}*'],
     noticePeriod: ['opzegtermijn'],
     workStart: ['in dienst (?:sinds|vanaf)', 'begindatum (?:dienstverband|functie)'],
@@ -56,8 +59,10 @@ export const nl: Locale = {
     fullName: ['naam'],
   },
   exclude: {
-    fullName: ORGANISATION,
-    firstName: ORGANISATION,
-    lastName: ORGANISATION,
+    fullName: NOT_A_PERSON,
+    firstName: NOT_A_PERSON,
+    lastName: NOT_A_PERSON,
+    workAuthorized: ['nodig'],
+    yearsOfExperience: ['ervaring met'],
   },
 };

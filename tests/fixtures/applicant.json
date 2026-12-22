@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "salutation": "Mr",
+  "firstName": "Sam",
+  "lastName": "Testperson",
+  "email": "sam.testperson@example.com",
+  "phoneCountryCode": "+49",
+  "phoneNumber": "0151 23456789",
+  "dateOfBirth": "1990-04-15",
+  "nationality": "German",
+  "street": "Musterstraße",
+  "houseNumber": "5",
+  "postcode": "10115",
+  "city": "Berlin",
+  "country": "Germany",
+  "linkedin": "https://www.linkedin.com/in/example",
+  "github": "https://github.com/example",
+  "website": "https://example.com",
+  "salaryAmount": "65.000",
+  "salaryCurrency": "EUR",
+  "noticePeriod": "3 months",
+  "startDate": "2027-04-01",
+  "workAuthorized": "yes",
+  "needsSponsorship": "no",
+  "willingToRelocate": "yes",
+  "willingToTravel": "yes",
+  "yearsOfExperience": "8",
+  "experience": [
+    { "id": "w1", "title": "QA Engineer", "employer": "Example Labs", "location": "Berlin", "start": "2021-03", "end": "", "current": true, "description": "Testing." }
+  ],
+  "education": [
+    { "id": "e1", "school": "Example University", "degree": "B.Sc.", "fieldOfStudy": "Computer Science", "start": "2010-10", "end": "2013-09" }
+  ],
+  "educationLevel": "Bachelor's degree",
+  "languages": [
+    { "id": "l1", "language": "German", "level": "native" },
+    { "id": "l2", "language": "English", "level": "C1" }
+  ],
+  "coverLetterText": "Dear {company} team, I am applying for {position}.",
+  "cv": { "name": "cv.pdf", "type": "application/pdf", "dataUrl": "data:application/pdf;base64,JVBERi0xLjQgdGVzdA==" },
+  "gender": "Male",
+  "disability": "no",
+  "veteran": "no"
+}

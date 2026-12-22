@@ -7,11 +7,12 @@ import { earlierApplications, loadLog, type Application } from '@/src/core/appli
 import { fillTab, loadKeepFilling, readTabJob, saveKeepFilling } from '@/src/core/fill';
 import type { Job } from '@/src/engine/job';
 import type { Message } from '@/src/core/messages';
-import { questionKeywords } from '@/src/profile/schema';
+import { questionKeywords, type Profile } from '@/src/profile/schema';
 import { loadIndex, loadProfile, saveProfile, switchProfile, type ProfileIndex } from '@/src/profile/store';
 import { useI18n } from '@/src/ui/I18nProvider';
 import type { MessageKey } from '@/src/ui/i18n';
 import { currentPalette, iconPath } from '@/src/ui/palette';
+import { saveFile } from '@/src/ui/save-file';
 
 type Status = 'idle' | 'filling' | 'done' | 'undone' | 'unavailable';
 
@@ -238,24 +239,31 @@ export default function App() {
   const snapshotParts = useRef<{ html: string; url: string }[] | null>(null);
   const pending = useRef(0);
   const replied = useRef(false);
+  /** The tab this popup is about; other tabs may be filling at the same time. */
+  const tabId = useRef<number | undefined>(undefined);
+
+  const showProfile = (p: Profile) => {
+    setProfileEmpty(!p.firstName && !p.lastName && !p.email);
+    setLists({ experience: p.experience.length, education: p.education.length });
+  };
 
   useEffect(() => {
-    loadProfile().then((p) => {
-      setProfileEmpty(!p.firstName && !p.lastName && !p.email);
-      setLists({ experience: p.experience.length, education: p.education.length });
-    });
+    void loadProfile().then(showProfile);
     void loadIndex().then(setProfiles);
     void loadKeepFilling().then(setKeepFilling);
     void (async () => {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+      tabId.current = tab?.id;
       const job = tab?.id === undefined ? undefined : await readTabJob(tab.id);
       if (!job) return;
       const list = earlierApplications(await loadLog(), job);
       if (list.length) setEarlier({ job, list });
     })();
 
-    const onMessage = (message: Message) => {
+    const onMessage = (message: Message, sender: { tab?: { id?: number } }) => {
+      if (tabId.current !== undefined && sender.tab?.id !== tabId.current) return;
       if (message?.type === 'fill-start') {
+        if (message.auto) return;
         replied.current = true;
         pending.current++;
       } else if (message?.type === 'fill-result') {
@@ -284,6 +292,7 @@ export default function App() {
     replied.current = false;
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     if (tab?.id === undefined) return setStatus('unavailable');
+    tabId.current = tab.id;
     await fillTab(tab.id, overwrite);
     setTimeout(() => {
       if (!replied.current) setStatus('unavailable');
@@ -298,6 +307,7 @@ export default function App() {
     replied.current = false;
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     if (tab?.id === undefined) return setStatus('unavailable');
+    tabId.current = tab.id;
     const message: Message = { type: 'add-blocks', kind, count, job: await readTabJob(tab.id) };
     browser.tabs.sendMessage(tab.id, message).catch(() => {});
     setTimeout(
@@ -312,6 +322,7 @@ export default function App() {
   const saveSnapshot = async () => {
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     if (tab?.id === undefined) return;
+    tabId.current = tab.id;
     snapshotParts.current = [];
     const message: Message = { type: 'snapshot' };
     browser.tabs.sendMessage(tab.id, message).catch(() => {});
@@ -320,12 +331,7 @@ export default function App() {
       snapshotParts.current = null;
       if (!parts.length) return setSnapshotNote(t('details.snapshotNone'));
       const html = parts.map((part) => `<!-- LocalApply form copy of ${part.url} -->\n${part.html}`).join('\n');
-      const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'localapply-form.html';
-      link.click();
-      URL.revokeObjectURL(url);
+      saveFile('localapply-form.html', html, 'text/html;charset=utf-8');
       setSnapshotNote(t('details.snapshotSaved'));
     }, SNAPSHOT_WAIT_MS);
   };
@@ -335,6 +341,7 @@ export default function App() {
     setStatus('undone');
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
     if (tab?.id === undefined) return;
+    tabId.current = tab.id;
     const message: Message = { type: 'undo' };
     browser.tabs.sendMessage(tab.id, message).catch(() => {});
   };
@@ -372,9 +379,7 @@ export default function App() {
             onChange={(e) => {
               const active = e.target.value;
               setProfiles({ ...profiles, active });
-              void switchProfile(active).then(() =>
-                loadProfile().then((p) => setProfileEmpty(!p.firstName && !p.lastName && !p.email)),
-              );
+              void switchProfile(active).then(loadProfile).then(showProfile);
             }}
           >
             {profiles.list.map((ref) => (

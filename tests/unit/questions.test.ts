@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { fillPage } from '../../src/engine';
+import { fillPage, undoLastFill } from '../../src/engine';
+import { learnFrom } from '../../src/engine/learn';
 import { matchField } from '../../src/engine/match';
 import { scan } from '../../src/engine/scan';
-import { emptyEducation, emptyWork } from '../../src/profile/schema';
+import { emptyEducation, emptyWork, type Profile } from '../../src/profile/schema';
 import { nowhere, profile, value } from './helpers';
 
 const checked = (name: string) =>
@@ -152,5 +153,118 @@ describe('work history and education on ordinary forms', () => {
       <label for="c">Employer</label><input id="c" /><label for="d">Job title</label><input id="d" />`;
     await fillPage(document, person, { location: nowhere });
     expect(['a', 'b', 'c', 'd'].map(value)).toEqual(['Brightline', 'QA Engineer', 'Acme', 'Tester']);
+  });
+});
+
+describe('salary per year or per month', () => {
+  const yearly = { ...profile, salaryAmount: '65000', salaryPeriod: 'year' as const };
+  const monthly = { ...profile, salaryAmount: '5400', salaryPeriod: 'month' as const };
+  const typed = async (label: string, person: Profile, attributes = '') => {
+    document.body.innerHTML = `<label for="s">${label}</label><input id="s" ${attributes} />`;
+    await fillPage(document, person, { location: nowhere });
+    return value('s').replace(/\D/g, '');
+  };
+  const PER_YEAR = [
+    'Expected annual salary',
+    'Salary expectation (gross/year)',
+    'Gehaltsvorstellung (brutto/Jahr)',
+    'Gehaltswunsch p.a.',
+    'Bruttojahresgehalt',
+    'Jahresgehalt (13 Monatsgehälter)',
+    'Salaire annuel brut sur 13 mois',
+    'Salario bruto anual',
+    'RAL desiderata',
+    'Salaris per jaar',
+    'Salário anual',
+    'Wynagrodzenie roczne',
+  ];
+  const PER_MONTH = [
+    'Expected monthly salary',
+    'Salary per month (€)',
+    'Gehaltsvorstellung brutto/Monat',
+    'Bruttomonatsgehalt',
+    'Monatliche Vergütung',
+    'Salaire mensuel',
+    'Salario al mes',
+    'Stipendio mensile',
+    'Salaris per maand',
+    'Salário mensal',
+    'Wynagrodzenie miesięczne',
+  ];
+  const NO_PERIOD = [
+    'Salary expectation',
+    'Gehaltsvorstellung bei 40 Stunden pro Woche',
+    'Gehaltsvorstellung und Kündigungsfrist in Monaten',
+    'Mes prétentions salariales',
+    'Do you have an expected salary?',
+  ];
+
+  it('fills a box only when it asks for the period the amount is for', async () => {
+    for (const label of [...PER_YEAR, ...NO_PERIOD]) expect(await typed(label, yearly), label).toBe('65000');
+    for (const label of PER_MONTH) expect(await typed(label, yearly), label).toBe('');
+    for (const label of [...PER_MONTH, ...NO_PERIOD]) expect(await typed(label, monthly), label).toBe('5400');
+    for (const label of PER_YEAR.filter((l) => !/monat|mois/i.test(l)))
+      expect(await typed(label, monthly), label).toBe('');
+    expect(await typed('Expected salary (hourly)', yearly)).toBe('');
+    expect(await typed('Salary expectation', yearly, 'placeholder="€ / month"')).toBe('');
+    expect(await typed('Minimum monthly salary', yearly)).toBe('');
+  });
+
+  it('uses a saved answer for the other period, and offers to learn one', async () => {
+    const customAnswers = [{ id: '1', keywords: 'expected monthly salary', answer: '5000' }];
+    expect(await typed('Expected monthly salary', { ...yearly, customAnswers })).toBe('5000');
+    expect(await typed('Expected monthly salary', yearly)).toBe('');
+    const box = document.getElementById('s') as HTMLInputElement;
+    box.value = '5000';
+    expect(learnFrom(box, yearly)).toEqual({ label: 'Expected monthly salary', answer: '5000' });
+    document.body.innerHTML = '<label for="s">Expected salary</label><input id="s" value="70000" />';
+    expect(learnFrom(document.getElementById('s')!, yearly)).toBeNull();
+  });
+
+  const withPeriod = (options: string[], amount = '', chosen = 0) => {
+    document.body.innerHTML = `
+      <form><label for="s">Betrag Gehalt</label><input id="s" value="${amount}" />
+      <label for="p">Payment period</label>
+      <select id="p">${options.map((o, i) => `<option${i === chosen ? ' selected' : ''}>${o}</option>`).join('')}</select></form>`;
+  };
+  const both = () => {
+    const list = document.getElementById('p') as HTMLSelectElement;
+    return [value('s').replace(/\D/g, ''), list.selectedOptions[0].text];
+  };
+
+  it('sets the period list beside the amount', async () => {
+    withPeriod(['pro Jahr', 'pro Monat']);
+    await fillPage(document, monthly, { location: nowhere });
+    expect(both()).toEqual(['5400', 'pro Monat']);
+    withPeriod(['pro Monat', 'pro Jahr']);
+    await fillPage(document, yearly, { location: nowhere });
+    expect(both()).toEqual(['65000', 'pro Jahr']);
+    withPeriod(['Select', 'per year', 'per month'], '', 1);
+    await fillPage(document, monthly, { location: nowhere });
+    expect(both()).toEqual(['5400', 'per month']);
+  });
+
+  it('leaves the amount open when the list lacks its period, and the list alone when the amount was typed', async () => {
+    withPeriod(['pro Jahr', 'pro Stunde']);
+    await fillPage(document, monthly, { location: nowhere });
+    expect(both()).toEqual(['', 'pro Jahr']);
+    withPeriod(['pro Jahr', 'pro Monat'], '70000');
+    await fillPage(document, monthly, { location: nowhere });
+    expect(both()).toEqual(['70000', 'pro Jahr']);
+  });
+
+  it('puts the period list back with undo', async () => {
+    withPeriod(['pro Jahr', 'pro Monat']);
+    await fillPage(document, monthly, { location: nowhere });
+    undoLastFill(document);
+    expect(both()).toEqual(['', 'pro Jahr']);
+  });
+
+  it('does not take a list of durations for a pay period', async () => {
+    document.body.innerHTML = `
+      <label for="s">Salary expectation</label><input id="s" />
+      <label for="d">Contract length</label><select id="d"><option value="">Select</option><option>1 month</option><option>1 year</option></select>`;
+    await fillPage(document, monthly, { location: nowhere });
+    expect(value('d')).toBe('');
   });
 });

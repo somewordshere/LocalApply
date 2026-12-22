@@ -4,7 +4,7 @@
     "description": "Extension name in Chrome and the Chrome Web Store (≤ 75 characters)."
   },
   "extNameFirefox": {
-    "message": "LocalApply – Bewerbungen ausfüllen, ohne Konto",
+    "message": "LocalApply – Bewerbungen automatisch ausfüllen",
     "description": "Extension name in Firefox and on addons.mozilla.org (≤ 50 characters)."
   },
   "extDescription": {

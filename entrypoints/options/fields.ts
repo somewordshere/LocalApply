@@ -55,6 +55,19 @@ const YES_NO: [string, MessageKey][] = [
   ['no', 'no'],
 ];
 
+const PERMIT_TYPE: [string, MessageKey][] = [
+  ['', 'notSet'],
+  ['citizen', 'field.permitType.citizen'],
+  ['eu', 'field.permitType.eu'],
+  ['permanent', 'field.permitType.permanent'],
+  ['permit', 'field.permitType.permit'],
+];
+
+const SALARY_PERIOD: [string, MessageKey][] = [
+  ['year', 'field.salaryPeriod.year'],
+  ['month', 'field.salaryPeriod.month'],
+];
+
 /**
  * The simple fields of the profile page, grouped into cards. A new string field in the
  * profile schema needs an entry here, and its label in src/ui/i18n, to become editable.
@@ -110,14 +123,16 @@ export const FIELD_SECTIONS: FieldSectionDef[] = [
     navTitle: 'section.job.nav',
     fields: [
       { key: 'salaryAmount', label: 'field.salaryAmount', example: '65000' },
-      { key: 'salaryCurrency', label: 'field.salaryCurrency', example: 'EUR' },
+      { key: 'salaryPeriod', label: 'field.salaryPeriod', options: SALARY_PERIOD, optional: true },
       { key: 'salaryMin', label: 'field.salaryMin', placeholder: 'field.salaryRange.placeholder', optional: true },
       { key: 'salaryMax', label: 'field.salaryMax', placeholder: 'field.salaryRange.placeholder', optional: true },
+      { key: 'salaryCurrency', label: 'field.salaryCurrency', example: 'EUR' },
       { key: 'noticePeriod', label: 'field.noticePeriod', placeholder: 'field.noticePeriod.placeholder' },
       { key: 'startDate', label: 'field.startDate', type: 'date' },
       { key: 'yearsOfExperience', label: 'field.yearsOfExperience', example: '5' },
       { key: 'workAuthorized', label: 'field.workAuthorized', options: YES_NO },
       { key: 'needsSponsorship', label: 'field.needsSponsorship', options: YES_NO },
+      { key: 'permitType', label: 'field.permitType', options: PERMIT_TYPE, optional: true },
       { key: 'willingToRelocate', label: 'field.willingToRelocate', options: YES_NO },
       { key: 'willingToTravel', label: 'field.willingToTravel', options: YES_NO },
       { key: 'drivingLicence', label: 'field.drivingLicence', options: YES_NO },

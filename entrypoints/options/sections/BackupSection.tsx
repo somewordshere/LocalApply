@@ -4,7 +4,8 @@ import { resetProfiles } from '@/src/profile/store';
 import { Section } from '@/src/ui/components/Section';
 import { useI18n } from '@/src/ui/I18nProvider';
 import type { MessageKey } from '@/src/ui/i18n';
-import { migrate, type Profile } from '@/src/profile/schema';
+import { isProfileExport, migrate, type Profile } from '@/src/profile/schema';
+import { saveFile } from '@/src/ui/save-file';
 
 const EXPORT_FILE_NAME = 'localapply-profile.json';
 
@@ -21,18 +22,16 @@ export function BackupSection({
   const [notice, setNotice] = useState<MessageKey | null>(null);
 
   const exportJson = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = EXPORT_FILE_NAME;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveFile(EXPORT_FILE_NAME, JSON.stringify(profile, null, 2), 'application/json');
   };
 
   const importJson = async (file: File | undefined) => {
     if (!file) return;
     try {
-      update(migrate(JSON.parse(await file.text())));
+      const data: unknown = JSON.parse(await file.text());
+      // Any other JSON would come out as an empty profile and wipe this one.
+      if (!isProfileExport(data)) return setNotice('backup.importFailed');
+      update(migrate(data));
       setNotice('backup.imported');
     } catch {
       setNotice('backup.importFailed');
@@ -51,7 +50,11 @@ export function BackupSection({
             type="file"
             accept="application/json,.json"
             className="sr-only"
-            onChange={(e) => importJson(e.target.files?.[0])}
+            onChange={(e) => {
+              void importJson(e.target.files?.[0]);
+              // Lets the same file be chosen again.
+              e.target.value = '';
+            }}
           />
         </label>
         <button

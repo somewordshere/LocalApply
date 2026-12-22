@@ -1,3 +1,4 @@
+import { isChosen } from './choice';
 import type { Field } from './types';
 
 const MARK = 'data-jaf-mark';
@@ -8,7 +9,7 @@ const OUTLINES = { filled: '2px solid #16a34a', attention: '2px dashed #d97706' 
 
 function target(field: Field): HTMLElement {
   // For choices, outline the option that was picked, not whichever happens to come first.
-  const picked = field.options.find((o) => (o.el as HTMLInputElement).checked)?.el;
+  const picked = field.options.find((o) => isChosen(o.el))?.el;
   const el = (field.kind === 'radio' || field.kind === 'checkgroup') && picked ? picked : field.el;
   const hiddenControl =
     field.kind === 'radio' || field.kind === 'checkgroup' || field.kind === 'checkbox' || field.kind === 'file';

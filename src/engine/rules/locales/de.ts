@@ -1,13 +1,17 @@
 import type { Locale } from '../types';
 
-const ORGANISATION = ['firma', 'unternehmen', 'arbeitgeber'];
+const NOT_A_PERSON = ['firma', 'unternehmen', 'arbeitgeber', 'schule', 'hochschule', 'universitat'];
 
 export const de: Locale = {
   fields: {
-    coverLetterFile: ['anschreiben', 'motivationsschreiben'],
+    coverLetterFile: ['anschreiben', 'motivationsschreiben', 'bewerbungsschreiben'],
     cv: ['lebenslauf'],
+    permitType: ['aufenthalts(?:status|titel)'],
     workAuthorized: ['arbeitserlaubnis', 'arbeitsgenehmigung'],
-    needsSponsorship: ['(?:benotig|brauch)\\p{L}*(?: \\p{L}+){0,3} visum', 'visum (?:erforderlich|notwendig|notig)'],
+    needsSponsorship: [
+      '(?:benotig|brauch)\\p{L}*(?: \\p{L}+){0,3} (?:visum|arbeitserlaubnis|arbeitsgenehmigung|aufenthaltstitel)',
+      'visum (?:erforderlich|notwendig|notig)',
+    ],
     willingToRelocate: ['umzug\\p{L}*', 'umziehen'],
     willingToTravel: ['reisebereit\\p{L}*', 'dienstreise\\p{L}*', 'reisetatigkeit'],
     drivingLicence: ['fuhrerschein'],
@@ -15,6 +19,7 @@ export const de: Locale = {
     salaryMin: ['mindestgehalt', 'gehalt\\p{L}* (?:von|ab|minimum|untergrenze)', 'gehaltsuntergrenze'],
     salaryMax: ['hochstgehalt', 'gehalt\\p{L}* (?:bis|maximum|obergrenze)', 'gehaltsobergrenze'],
     salaryCurrency: ['wahrung'],
+    salaryPeriod: ['(?:zahlungs|gehalts|vergutungs)(?:zeitraum|periode|intervall)'],
     salary: ['gehalt\\p{L}*', '\\p{L}+gehalt', 'vergutung'],
     noticePeriod: ['kundigungsfrist'],
     workStart: ['beschaftigt (?:seit|von|ab)', 'beschaftigungsbeginn', 'beginn der (?:tatigkeit|beschaftigung)'],
@@ -31,13 +36,13 @@ export const de: Locale = {
       'verfugbarkeit',
       'startdatum',
     ],
-    yearsOfExperience: ['berufserfahrung', 'jahre (?:\\p{L}+ )?erfahrung'],
+    yearsOfExperience: ['berufserfahrung', 'jahre (?:(?:berufliche|einschlagige|relevante) )?erfahrung'],
     remotePreference: ['arbeitsmodell'],
     disability: ['schwerbehinder\\p{L}*', 'behinderung'],
     sexualOrientation: ['sexuelle orientierung', 'sexuelle identitat'],
     gender: ['geschlecht'],
     salutation: ['anrede'],
-    coverLetterText: ['anschreiben', 'motivationsschreiben'],
+    coverLetterText: ['anschreiben', 'motivationsschreiben', 'bewerbungsschreiben'],
     website: ['webseite'],
     fullName: ['vollstandiger name', 'vor und nachname', 'vor und zuname'],
     firstName: ['vorname'],
@@ -53,7 +58,7 @@ export const de: Locale = {
     state: ['bundesland', 'kanton'],
     country: ['land'],
     street: ['strasse', 'str', 'anschrift', 'adresse'],
-    location: ['standort'],
+    location: ['standort', '(?:stadt|ort|wohnort) (?:und )?land'],
     currentTitle: ['aktuelle position', 'berufsbezeichnung', 'jobtitel'],
     currentEmployer: ['arbeitgeber', 'aktueller arbeitgeber', 'unternehmen', 'firma'],
     educationLevel: ['bildungsabschluss', 'bildungsniveau', 'hochster abschluss', 'schulabschluss', 'bildungsstand'],
@@ -67,10 +72,22 @@ export const de: Locale = {
     degree: ['abschluss'],
   },
   exclude: {
-    fullName: ORGANISATION,
-    firstName: ORGANISATION,
-    lastName: ORGANISATION,
-    country: ['vorwahl'],
+    // "Titel vor Name" wants a Dr., which the profile doesn't have.
+    salutation: ['titel'],
+    fullName: NOT_A_PERSON,
+    firstName: NOT_A_PERSON,
+    lastName: NOT_A_PERSON,
+    // "Benötigen Sie eine Arbeitserlaubnis?" is answered with yes by those who have none.
+    workAuthorized: ['(?:benotig|brauch)\\p{L}*'],
+    yearsOfExperience: ['\\p{L}*erfahrung (?:\\p{L}+ ){0,3}mit'],
+    willingToRelocate: [
+      '(?:benotig|brauch)\\p{L}* (?:\\p{L}+ ){0,3}umzug\\p{L}*',
+      'umzugs(?:hilfe|kosten\\p{L}*|unterstutzung)',
+    ],
+    gender: ['pronomen'],
+    website: ['passwort'],
+    city: ['land'],
+    country: ['vorwahl', 'stadt', 'wohnort', 'ort'],
     street: ['adresse ?[2-9]', 'zeile ?[2-9]'],
     currentEmployer: ['warum', 'unser\\p{L}*', 'uns'],
   },

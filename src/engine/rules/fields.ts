@@ -9,6 +9,8 @@ export const FIELD_RULES: FieldRule[] = [
   { key: 'coverLetterFile', file: true },
   { key: 'cv', file: true },
 
+  // Lists that name the statuses are told by their options (src/engine/permit.ts); this is for closed dropdowns.
+  { key: 'permitType', long: true, kinds: ['combobox'] },
   { key: 'workAuthorized', long: true },
   { key: 'needsSponsorship', long: true },
   { key: 'willingToRelocate', long: true },
@@ -17,6 +19,8 @@ export const FIELD_RULES: FieldRule[] = [
   { key: 'drivingLicence', long: true },
   { key: 'drivingLicenceClass', long: true },
   { key: 'salaryCurrency' },
+  // Lists that name the periods are told by their options (src/engine/period.ts); these are for the others.
+  { key: 'salaryPeriod', kinds: ['select', 'radio', 'combobox'] },
   // Before salary: "Minimum salary" names both.
   { key: 'salaryMin', long: true },
   { key: 'salaryMax', long: true },
@@ -77,6 +81,30 @@ export const FIELD_RULES: FieldRule[] = [
   { key: 'fieldOfStudy' },
   { key: 'degree' },
 ];
+
+/** Details only an application asks for. A name, an address and a phone number are wanted by any chat or newsletter. */
+export const APPLICATION_KEYS = new Set<FieldKey | null>([
+  'cv',
+  'coverLetterFile',
+  'coverLetterText',
+  'salary',
+  'salaryMin',
+  'salaryMax',
+  'noticePeriod',
+  'startDate',
+  'workAuthorized',
+  'needsSponsorship',
+  'permitType',
+  'willingToRelocate',
+  'yearsOfExperience',
+  'linkedin',
+  'xing',
+  'workStart',
+  'educationLevel',
+  'educationStart',
+  'school',
+  'degree',
+]);
 
 /** Questions answered by picking Yes or No from offered choices. */
 export const YES_NO_KEYS = new Set<FieldKey>([

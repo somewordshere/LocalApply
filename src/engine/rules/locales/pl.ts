@@ -4,7 +4,9 @@ export const pl: Locale = {
   fields: {
     coverLetterFile: ['list motywacyjny'],
     cv: ['zyciorys'],
+    permitType: ['status pobytu'],
     workAuthorized: ['pozwolenie na prace'],
+    needsSponsorship: ['potrzebuj\\p{L}* (?:\\p{L}+ ){0,3}(?:pozwoleni\\p{L}* na prace|wiz\\p{L}*)'],
     willingToRelocate: ['relokacj\\p{L}*', 'przeprowadz\\p{L}*'],
     willingToTravel: ['podroz\\p{L}* sluzbow\\p{L}*', 'gotowosc do (?:podrozy|wyjazdow)', 'wyjazdy sluzbowe'],
     drivingLicence: ['prawo jazdy'],
@@ -12,6 +14,7 @@ export const pl: Locale = {
     salaryMin: ['minimalne wynagrodzenie', 'wynagrodzenie (?:od|minimalne)'],
     salaryMax: ['maksymalne wynagrodzenie', 'wynagrodzenie (?:do|maksymalne)'],
     salaryCurrency: ['waluta'],
+    salaryPeriod: ['okres (?:wynagrodzenia|rozliczeniowy)'],
     salary: ['wynagrodzeni\\p{L}*', 'oczekiwania finansowe'],
     noticePeriod: ['okres wypowiedzenia'],
     workStart: ['zatrudniony od', 'okres zatrudnienia od'],
@@ -51,5 +54,9 @@ export const pl: Locale = {
     school: ['uczelnia', 'szkola'],
     fieldOfStudy: ['kierunek studiow'],
     degree: ['wyksztalcenie'],
+  },
+  exclude: {
+    workAuthorized: ['potrzebuj\\p{L}*'],
+    yearsOfExperience: ['doswiadczenia z'],
   },
 };

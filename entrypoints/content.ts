@@ -1,20 +1,22 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { browser } from 'wxt/browser';
 import { pickAdapter } from '@/src/adapters';
-import { fillPage, undoLastFill, type FillResult, type UndoResult } from '@/src/engine';
+import { fillPage, hasApplicationForm, lastChanges, undoLastFill, type FillResult } from '@/src/engine';
 import { addBlocks, findAddButton, type BlockKind } from '@/src/engine/blocks';
 import { fillField } from '@/src/engine/fill';
 import { learnFrom, type Learned } from '@/src/engine/learn';
 import { highlight } from '@/src/engine/report';
-import { fieldOf, scan } from '@/src/engine/scan';
+import { fieldOf, isVisible, scan } from '@/src/engine/scan';
 import { snapshot } from '@/src/engine/snapshot';
+import { keepFilled, stopKeeping } from '@/src/engine/stay';
 import { logUrl } from '@/src/core/applications';
 import { loadKeepFilling } from '@/src/core/fill';
 import { fillPlaceholders, readJob, type Job } from '@/src/engine/job';
-import type { Message } from '@/src/core/messages';
+import type { Message, Notice } from '@/src/core/messages';
 import { loadProfile } from '@/src/profile/store';
 import { translator, type Translate } from '@/src/ui/i18n';
 import { loadLanguage } from '@/src/ui/language';
+import { keepInView } from '@/src/ui/keep-in-view';
 import { learnCard } from '@/src/ui/learn-card';
 import { DEFAULT_PALETTE, loadPalette, PALETTES } from '@/src/ui/palette';
 
@@ -24,12 +26,17 @@ const SHOW_PAGE_BUTTON = false;
 const BUTTON_CHECK_MS = 1500;
 const TOAST_MS = 6000;
 /** Long enough to look the form over before deciding to undo. */
-const TOAST_WITH_ACTION_MS = 12000;
+const UNDO_TOAST_MS = 30000;
+const TOAST_TICK_MS = 500;
 
 let running = false;
 
 function send(message: Message): void {
-  browser.runtime.sendMessage(message).catch(() => {});
+  try {
+    browser.runtime.sendMessage(message).catch(() => {});
+  } catch {
+    // Pages open since before an update of the extension keep this script but can't reach the new one.
+  }
 }
 
 /** Shadow-rooted container so page styles and ours do not affect each other. */
@@ -49,18 +56,19 @@ function ui(): ShadowRoot {
         font-weight: 600; box-shadow: 0 6px 18px rgba(28,26,22,.22); }
       button:hover { background: var(--accent-hover, #175a41); }
       button:focus-visible { outline: 2px solid var(--light, #74c79f); outline-offset: 2px; }
-      .toast { background: #1c1a16; color: #eee9df; padding: 11px 14px; border-radius: 8px; max-width: 320px;
+      .toast { display: flex; align-items: center; gap: 12px; background: #1c1a16; color: #eee9df; padding: 11px 14px; border-radius: 8px; max-width: 360px;
         border-left: 3px solid var(--light, #74c79f); box-shadow: 0 6px 18px rgba(28,26,22,.28); }
-      .toast button { background: none; box-shadow: none; padding: 0; border-radius: 0; margin-left: 10px;
-        color: var(--lighter, #93d6b5); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-      .toast button:hover { background: none; color: #fff; }
+      .toast button { flex: none; background: var(--light, #74c79f); color: #1c1a16; box-shadow: none; padding: 7px 14px; border-radius: 6px; }
+      .toast button:hover { background: var(--lighter, #93d6b5); }
+      .toast button.close { background: none; color: #b3ac9f; padding: 4px 6px; margin: 0 -6px 0 -4px; font-size: 18px; line-height: 1; }
+      .toast button.close:hover { background: none; color: #fff; }
       .learn { background: #1c1a16; color: #eee9df; padding: 12px 14px; border-radius: 8px; width: 320px; max-width: calc(100vw - 64px);
         border-left: 3px solid var(--light, #74c79f); box-shadow: 0 6px 18px rgba(28,26,22,.28); }
       .learn.open { width: 360px; }
       .learn p { margin: 0; }
       .learn .title { font-weight: 600; }
       .learn .note { color: #b3ac9f; font-size: 12px; margin-top: 4px; }
-      .learn ul { list-style: none; margin: 10px 0 0; padding: 0; max-height: 45vh; overflow-y: auto; }
+      .learn ul { list-style: none; margin: 10px 0 0; padding: 0; max-height: calc(var(--seen, 100vh) * .45); overflow-y: auto; }
       .learn li { padding: 8px 0; border-top: 1px solid #2d2a25; }
       .learn .question { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; font-weight: 600; }
       .learn input[type=checkbox] { margin: 2px 0 0; accent-color: var(--light, #74c79f); }
@@ -91,26 +99,48 @@ async function paint(): Promise<void> {
   host.style.setProperty('--lighter', colours.lighter);
 }
 
-/** Shows a notice, optionally with one action button (Undo). */
-function toast(text: string, action?: { label: string; run: () => void }): void {
+const shownToast = (kind = '') =>
+  document.getElementById(HOST_ID)?.shadowRoot?.querySelector<HTMLElement>(`.toast${kind}`);
+
+/** Removes a notice after its time, which stands still while the applicant points at it, or is in the popup or another tab. */
+function expire(el: HTMLElement, ms: number): void {
+  let left = ms;
+  const timer = setInterval(() => {
+    if (!el.isConnected) return clearInterval(timer);
+    if (el.matches(':hover, :focus-within') || !document.hasFocus()) return;
+    left -= TOAST_TICK_MS;
+    if (left <= 0) el.remove();
+  }, TOAST_TICK_MS);
+}
+
+/** Shows a notice in the top frame. One given the texts for it offers Undo, and other notices don't push it away. */
+function toast(text: string, undoable?: Translate): void {
   const stack = ui().querySelector('.stack')!;
-  stack.querySelector('.toast')?.remove();
+  for (const old of stack.querySelectorAll(undoable ? '.toast' : '.toast:not(.undoable)')) old.remove();
   const el = document.createElement('div');
-  el.className = 'toast';
+  el.className = undoable ? 'toast undoable' : 'toast';
   el.setAttribute('role', 'status');
-  el.append(text);
-  if (action) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = action.label;
-    button.addEventListener('click', () => {
+  const words = document.createElement('span');
+  words.textContent = text;
+  el.append(words);
+  if (undoable) {
+    const undoButton = document.createElement('button');
+    undoButton.type = 'button';
+    undoButton.textContent = undoable('notice.undo');
+    undoButton.addEventListener('click', () => {
       el.remove();
-      action.run();
+      send({ type: 'relay-undo' });
     });
-    el.append(button);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'close';
+    close.textContent = '×';
+    close.setAttribute('aria-label', undoable('notice.close'));
+    close.addEventListener('click', () => el.remove());
+    el.append(undoButton, close);
   }
   stack.prepend(el);
-  setTimeout(() => el.remove(), action ? TOAST_WITH_ACTION_MS : TOAST_MS);
+  expire(el, undoable ? UNDO_TOAST_MS : TOAST_MS);
 }
 
 /** The notices speak the interface language chosen on the profile page. */
@@ -118,30 +148,73 @@ async function texts(): Promise<Translate> {
   return translator(await loadLanguage().catch(() => 'en' as const));
 }
 
-function summary(result: FillResult, t: Translate): string {
-  const parts = [t('notice.filled', { n: result.filled.length })];
-  const open = result.unmatched.length + result.missing.length;
+/** What the last fill, and taking it back, did in all frames together. Only the top frame keeps count. */
+const NOTHING_FILLED = { filled: 0, open: 0, skipped: 0 };
+const NOTHING_UNDONE = { restored: 0, manual: 0 };
+let filled = NOTHING_FILLED;
+let undone = NOTHING_UNDONE;
+
+function summary({ filled, open, skipped }: typeof NOTHING_FILLED, t: Translate): string {
+  const parts = [t('notice.filled', { n: filled })];
   if (open) parts.push(t('notice.open', { n: open }));
-  if (result.skipped) parts.push(t('notice.skipped', { n: result.skipped }));
+  if (skipped) parts.push(t('notice.skipped', { n: skipped }));
   return parts.join(' · ');
 }
 
-function undoSummary(result: UndoResult, t: Translate): string {
-  const undid = t('notice.undid', { n: result.restored });
-  return result.manual.length ? `${undid} · ${t('notice.manual', { n: result.manual.length })}` : undid;
+function undoSummary({ restored, manual }: typeof NOTHING_UNDONE, t: Translate): string {
+  const undid = t('notice.undid', { n: restored });
+  return manual ? `${undid} · ${t('notice.manual', { n: manual })}` : undid;
 }
 
-async function undo(): Promise<void> {
+/** Tells the applicant something from any frame; the top frame shows it. */
+function announce(notice: Notice): void {
+  if (window === window.top) void show(notice);
+  else send({ type: 'relay-notice', notice });
+}
+
+async function show(notice: Notice): Promise<void> {
+  // Counted before anything is awaited, so frames reporting at the same moment all end up in the last notice.
+  if (notice.type === 'notice-filled' && !notice.auto) {
+    filled = {
+      filled: filled.filled + notice.filled,
+      open: filled.open + notice.open,
+      skipped: filled.skipped + notice.skipped,
+    };
+  } else if (notice.type === 'notice-undone') {
+    undone = { restored: undone.restored + notice.restored, manual: undone.manual + notice.manual };
+  }
+  const [t] = await Promise.all([texts(), paint()]);
+  if (notice.type === 'notice') toast(notice.text);
+  else if (notice.type === 'notice-undone') toast(undoSummary(undone, t));
+  else if (notice.auto) toast(t('notice.nextStep', { n: notice.filled }), t);
+  else toast(summary(filled, t), filled.filled ? t : undefined);
+}
+
+function undo(): void {
+  stopKeeping();
+  // What was just taken back, and whatever comes next, waits until the applicant asks for a fill again.
+  stepsPaused = true;
+  undone = NOTHING_UNDONE;
+  shownToast('.undoable')?.remove();
   const result = undoLastFill(document);
   send({ type: 'undo-result', result });
   if (!result.restored && !result.manual.length) return;
-  const [t] = await Promise.all([texts(), paint()]);
-  toast(undoSummary(result, t));
+  announce({ type: 'notice-undone', restored: result.restored, manual: result.manual.length });
 }
 
 /** The posting this page shows, with its address; only the top frame can tell. */
 function thisJob(): Job {
-  return { ...readJob(document), url: logUrl(location.href) };
+  return { ...readJob(document), url: logUrl(location.href), hasForm: hasApplicationForm(document, location) };
+}
+
+/** "jobs.acme.com" and "www.acme.com" are the same site; good enough here for "acme.co.uk", too. */
+const siteOf = (host: string) => host.split('.').slice(-2).join('.');
+
+/** Set when this frame belongs to another site than the page around it, which may have the form itself. */
+function embeddedIn(job: Job | undefined): { besideForm: boolean } | undefined {
+  if (window === window.top || !job?.url || !location.hostname) return undefined;
+  if (siteOf(new URL(job.url).hostname) === siteOf(location.hostname)) return undefined;
+  return { besideForm: Boolean(job.hasForm) };
 }
 
 /*
@@ -187,11 +260,13 @@ async function showCard(): Promise<void> {
       const message: Message = { type: 'save-answers', answers: picked };
       browser.runtime
         .sendMessage(message)
-        .then(() => toast(t('learn.saved', { n: picked.length })))
-        .catch(() => toast(t('options.saveError')));
+        .then(() => announce({ type: 'notice', text: t('learn.saved', { n: picked.length }) }))
+        .catch(() => announce({ type: 'notice', text: t('options.saveError') }));
     },
   });
   ui().querySelector('.stack')!.append(card);
+  // Typed answers stay in the frame they were typed in: the page around it may belong to another site.
+  if (window !== window.top) keepInView(ui().host as HTMLElement, card);
 }
 
 /** The control an event really happened on, also inside shadow roots; null for LocalApply's own notice. */
@@ -203,7 +278,8 @@ function eventTarget(event: Event): HTMLElement | null {
 }
 
 async function noticeAnswer(event: Event): Promise<void> {
-  const target = eventTarget(event);
+  // LocalApply typing is not the applicant answering.
+  const target = running ? null : eventTarget(event);
   if (!target) return;
   const answer = learnFrom(target, await loadProfile(), {
     hints: pickAdapter(location, document)?.hints,
@@ -224,25 +300,27 @@ function startLearning(job: Job | undefined): void {
   fillJob = job;
   if (learning) return;
   learning = true;
-  document.addEventListener('focusout', (event) => void noticeAnswer(event), true);
+  // Storage is out of reach once the extension was updated under an open page; then there is nothing to offer.
+  const notice = (event: Event) => void noticeAnswer(event).catch(() => {});
+  document.addEventListener('focusout', notice, true);
   // Dropdowns and radio buttons answer on change, sometimes without taking focus.
-  document.addEventListener('change', (event) => void noticeAnswer(event), true);
+  document.addEventListener('change', notice, true);
 }
 
 /** "Save what's in this field as an answer" from the right-click menu: no fill needed first. */
 async function saveMenuTarget(job: Job | undefined): Promise<void> {
-  const [t] = await Promise.all([texts(), paint()]);
+  const t = await texts();
   const answer =
     menuTarget &&
     learnFrom(menuTarget, await loadProfile(), { hints: pickAdapter(location, document)?.hints, job: job ?? fillJob });
-  if (!answer) return toast(t('notice.nothingToSave'));
+  if (!answer) return announce({ type: 'notice', text: t('notice.nothingToSave') });
   offered.set(answer.label, answer.answer);
   if (learned.delete(answer.label)) void showCard();
   const message: Message = { type: 'save-answers', answers: [answer] };
   browser.runtime
     .sendMessage(message)
-    .then(() => toast(t('learn.saved', { n: 1 })))
-    .catch(() => toast(t('options.saveError')));
+    .then(() => announce({ type: 'notice', text: t('learn.saved', { n: 1 }) }))
+    .catch(() => announce({ type: 'notice', text: t('options.saveError') }));
 }
 
 /*
@@ -251,9 +329,31 @@ async function saveMenuTarget(job: Job | undefined): Promise<void> {
  * Steps that load a new page are filled by the background script.
  */
 const STEP_SETTLE_MS = 800;
+/**
+ * Fills in a row without a click or key press from the applicant. A step can reveal further questions, but a
+ * page that rebuilds its form after every change must not keep LocalApply going for ever.
+ */
+const MAX_UNASKED = 3;
+let unasked = 0;
+let stepsPaused = false;
 let watchingSteps = false;
 let stepJob: Job | undefined;
 const knownFields = new WeakSet<Element>();
+
+/** Signing in or paying is never a step of an application to fill unasked. */
+function asksForSecrets(): boolean {
+  const secrets = document.querySelectorAll('input[type="password"], [autocomplete^="cc-"]');
+  return [...secrets].some(isVisible);
+}
+
+/** Fills the fields that appeared since the last look, and only those: a box the applicant emptied stays empty. */
+async function fillNewFields(): Promise<void> {
+  if (running || stepsPaused || unasked >= MAX_UNASKED || !(await loadKeepFilling())) return;
+  const fresh = newFields();
+  if (!fresh.length || running || asksForSecrets()) return;
+  unasked++;
+  await run(false, stepJob, true, new Set(fresh));
+}
 
 /** Notes every field now on the page; returns those not seen before, leaving out open dropdown lists. */
 function newFields(): Element[] {
@@ -268,21 +368,24 @@ function newFields(): Element[] {
 
 function watchSteps(job: Job | undefined): void {
   stepJob = job;
-  newFields();
   if (watchingSteps) return;
   watchingSteps = true;
+  for (const type of ['pointerdown', 'keydown']) {
+    document.addEventListener(type, (event) => event.isTrusted && (unasked = 0), true);
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
-  new MutationObserver(() => {
+  const observer = new MutationObserver(() => {
     clearTimeout(timer);
-    timer = setTimeout(async () => {
-      if (running || !(await loadKeepFilling())) return;
-      if (newFields().length) void run(false, stepJob, true);
-    }, STEP_SETTLE_MS);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+    // Rejects once the extension was updated under this page.
+    timer = setTimeout(() => void fillNewFields().catch(() => observer.disconnect()), STEP_SETTLE_MS);
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
 }
 
 /** Presses the form's "add" button for jobs or schools as often as asked in the popup, then fills. */
 async function addAndFill(kind: BlockKind, count: number, job: Job | undefined): Promise<void> {
+  // The button may be in another frame, which then reports what it filled.
+  if (!running) filled = NOTHING_FILLED;
   if (running || !findAddButton(document, kind)) return;
   await addBlocks(document, kind, count);
   await run(false, job);
@@ -301,46 +404,65 @@ async function fillMenuTarget(value: string, job: Job | undefined): Promise<void
   // Asked for this text by name: put it in even when the page doesn't say the employer, and say what to finish.
   if (await fillField(field, [text ?? value])) highlight(field, 'filled');
   if (text === null) {
-    const [t] = await Promise.all([texts(), paint()]);
-    toast(t('notice.placeholdersLeft'));
+    const t = await texts();
+    announce({ type: 'notice', text: t('notice.placeholdersLeft') });
   }
 }
 
-async function run(overwrite: boolean, given?: Job, auto = false): Promise<void> {
-  if (running) return;
+/** How long after it began to load a page may still be starting its own code. */
+const STARTING_UP_MS = 15000;
+
+/** Too small to show a form: counters, ads and other helpers of the page, which get nothing about the applicant. */
+const isHelperFrame = () => window !== window.top && (window.innerWidth < 120 || window.innerHeight < 40);
+
+async function run(overwrite: boolean, given?: Job, auto = false, only?: Set<Element>): Promise<void> {
+  if (running || isHelperFrame() || (auto && asksForSecrets())) return;
   // A fill started without the job (an older popup) can still read it here in the top frame.
   const job = given ?? (window === window.top ? thisJob() : undefined);
   running = true;
-  send({ type: 'fill-start' });
+  if (!auto) {
+    stepsPaused = false;
+    unasked = 0;
+    filled = NOTHING_FILLED;
+  }
+  // From here on, a field not on this list appeared because of this fill or after it.
+  if (!only) newFields();
+  send({ type: 'fill-start', ...(auto ? { auto } : {}) });
   let result: FillResult = { adapter: null, total: 0, filled: [], missing: [], unmatched: [], skipped: 0 };
   try {
-    const [profile, t] = await Promise.all([loadProfile(), texts(), paint()]);
-    result = await fillPage(document, profile, { overwrite, location, job });
+    const profile = await loadProfile();
+    const startingUp = performance.now() < STARTING_UP_MS;
+    result = await fillPage(document, profile, {
+      overwrite,
+      location,
+      job,
+      only,
+      embedded: embeddedIn(job),
+      startingUp,
+    });
+    // Later on, a box that empties itself does so on purpose (a "Clear" button, say).
+    if (startingUp) keepFilled(document, lastChanges());
     if (result.total > 0) {
       startLearning(job);
       watchSteps(job);
     }
-    if (auto) {
-      // The next step of an application: say something only when something was filled.
-      if (result.filled.length) {
-        toast(t('notice.nextStep', { n: result.filled.length }), {
-          label: t('notice.undo'),
-          run: () => send({ type: 'relay-undo' }),
-        });
-      }
-    } else if (result.total > 0 && (window === window.top || result.filled.length > 0)) {
-      const action = result.filled.length
-        ? { label: t('notice.undo'), run: () => send({ type: 'relay-undo' }) }
-        : undefined;
-      toast(summary(result, t), action);
+    // A next step or a frame inside the page speaks up only when something was filled there.
+    if (result.filled.length > 0 || (result.total > 0 && !auto && window === window.top)) {
+      announce({
+        type: 'notice-filled',
+        filled: result.filled.length,
+        open: result.unmatched.length + result.missing.length,
+        skipped: result.skipped,
+        ...(auto ? { auto } : {}),
+      });
     }
   } catch (error) {
     console.error('[LocalApply]', error);
   } finally {
     running = false;
-    // What this fill changed is not a new step.
-    if (watchingSteps) newFields();
     send({ type: 'fill-result', result, job, ...(auto ? { auto } : {}) });
+    // Answers can reveal questions ("If yes, …") while the fill is still going.
+    if (watchingSteps) setTimeout(() => void fillNewFields().catch(() => {}), STEP_SETTLE_MS);
   }
 }
 
@@ -382,7 +504,10 @@ export default defineContentScript({
       if (message?.type === 'snapshot' && scan(document).length) {
         send({ type: 'snapshot-part', html: snapshot(document), url: logUrl(location.href) });
       }
-      if (message?.type === 'undo' && !running) void undo();
+      if (message?.type === 'undo' && !running) undo();
+      if (message?.type === 'notice' || message?.type === 'notice-filled' || message?.type === 'notice-undone') {
+        void show(message);
+      }
       if (message?.type === 'fill-field') void fillMenuTarget(message.value, message.job);
       // Only the top frame is asked; its answer is the reply.
       if (message?.type === 'read-job') return Promise.resolve(thisJob());

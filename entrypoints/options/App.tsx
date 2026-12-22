@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useI18n } from '@/src/ui/I18nProvider';
+import { ISSUES_URL, RATE_URL } from '@/src/ui/links';
 import { LANGUAGES, isLang, type MessageKey } from '@/src/ui/i18n';
 import { iconPath, PALETTES, type Palette } from '@/src/ui/palette';
 import { THEMES, type Theme } from '@/src/ui/theme';
@@ -337,6 +338,16 @@ export default function App() {
           <ApplicationsSection number={numbered('applications')} />
           <BackupSection number={numbered('data')} profile={profile} update={update} />
         </div>
+
+        <footer className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 px-1 text-sm text-ink-soft">
+          <span>{t('options.rateHint')}</span>
+          <a className="link" href={RATE_URL} target="_blank" rel="noreferrer">
+            {t('options.rate')}
+          </a>
+          <a className="link" href={ISSUES_URL} target="_blank" rel="noreferrer">
+            {t('options.report')}
+          </a>
+        </footer>
       </main>
     </div>
   );

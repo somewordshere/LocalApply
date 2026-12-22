@@ -57,7 +57,11 @@ export function FileField({
             type="file"
             accept=".pdf,.doc,.docx,.odt,.rtf,.txt"
             className="sr-only"
-            onChange={(e) => pick(e.target.files?.[0])}
+            onChange={(e) => {
+              void pick(e.target.files?.[0]);
+              // Lets the same file be chosen again, after Remove or once it was changed on disk.
+              e.target.value = '';
+            }}
           />
         </label>
         {value ? (

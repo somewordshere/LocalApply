@@ -2,10 +2,10 @@
 
 Add under "Manage translations" → Polski. The extension's own interface is available in this language too (switchable on the profile page).
 
-## Name (45 / 50 characters)
+## Name (47 / 50 characters)
 
 ```
-LocalApply – Wypełnianie aplikacji, bez konta
+LocalApply – Autouzupełnianie aplikacji o pracę
 ```
 
 ## Summary (up to 250 characters)

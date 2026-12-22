@@ -1,63 +1,9 @@
 import type { Profile, YesNo } from '../profile/schema';
 import { languageFor, languageList, levelNames } from './languages';
-import { norm } from './text';
+import { countryNames, dialCountryNames } from './countries';
+import { ownStatus } from './permit';
+import { NO, norm, YES } from './text';
 import type { FieldKey } from './types';
-
-const YES = ['Yes', 'Ja', 'Oui', 'Sí', 'Si', 'Sim', 'Tak', 'true', 'y'];
-const NO = ['No', 'Nein', 'Non', 'Nee', 'Não', 'Nie', 'false', 'n'];
-
-/** Names and codes under which a country appears in dropdowns. */
-const COUNTRIES: string[][] = [
-  ['Germany', 'Deutschland', 'Allemagne', 'Alemania', 'Germania', 'Duitsland', 'Alemanha', 'Niemcy', 'DE', 'DEU'],
-  ['Austria', 'Österreich', 'Autriche', 'Oostenrijk', 'AT', 'AUT'],
-  ['Switzerland', 'Schweiz', 'Suisse', 'Suiza', 'Svizzera', 'Zwitserland', 'Suíça', 'Szwajcaria', 'CH', 'CHE'],
-  [
-    'United States',
-    'United States of America',
-    'USA',
-    'US',
-    'Vereinigte Staaten',
-    'États-Unis',
-    'Estados Unidos',
-    'Stati Uniti',
-    'Verenigde Staten',
-  ],
-  [
-    'United Kingdom',
-    'UK',
-    'GB',
-    'GBR',
-    'Great Britain',
-    'Vereinigtes Königreich',
-    'Großbritannien',
-    'Royaume-Uni',
-    'Reino Unido',
-    'Regno Unito',
-    'Verenigd Koninkrijk',
-  ],
-  [
-    'Netherlands',
-    'The Netherlands',
-    'Niederlande',
-    'Pays-Bas',
-    'Países Bajos',
-    'Paesi Bassi',
-    'Nederland',
-    'NL',
-    'NLD',
-  ],
-  ['France', 'Frankreich', 'Francia', 'Frankrijk', 'França', 'Francja', 'FR', 'FRA'],
-  ['Spain', 'Spanien', 'Espagne', 'España', 'Spagna', 'Spanje', 'Espanha', 'Hiszpania', 'ES', 'ESP'],
-  ['Italy', 'Italien', 'Italie', 'Italia', 'Italië', 'Itália', 'Włochy', 'IT', 'ITA'],
-  ['Portugal', 'PT', 'PRT'],
-  ['Poland', 'Polen', 'Pologne', 'Polonia', 'Polônia', 'Polska', 'PL', 'POL'],
-  ['Belgium', 'Belgien', 'Belgique', 'Bélgica', 'Belgio', 'België', 'Belgia', 'BE', 'BEL'],
-  ['Ireland', 'Irland', 'Irlande', 'Irlanda', 'Ierland', 'IE', 'IRL'],
-  ['Canada', 'Kanada', 'Canadá', 'CA', 'CAN'],
-  ['Sweden', 'Schweden', 'Suède', 'Suecia', 'Svezia', 'Zweden', 'Sverige', 'SE', 'SWE'],
-  ['Denmark', 'Dänemark', 'Danemark', 'Dinamarca', 'Danimarca', 'Denemarken', 'Danmark', 'DK', 'DNK'],
-  ['Czech Republic', 'Czechia', 'Tschechien', 'Tchéquie', 'CZ', 'CZE'],
-];
 
 const GENDERS: string[][] = [
   [
@@ -353,6 +299,45 @@ const ORIENTATIONS: string[][] = [
   ],
 ];
 
+/** Veteran questions (US forms) offer statements rather than Yes and No. */
+const VETERAN: Record<'yes' | 'no', string[]> = {
+  yes: [
+    'I identify as one or more of the classifications of a protected veteran',
+    'I identify as one or more of the classifications of protected veteran',
+    'I am a protected veteran',
+    'I am a veteran',
+    'Protected veteran',
+  ],
+  no: ['I am not a protected veteran', 'I am not a veteran', 'Not a protected veteran', 'Not a veteran'],
+};
+
+/** "Authorized to work without sponsorship?": asks about both at once, so both answers decide. */
+export const WITHOUT_SPONSORSHIP =
+  /\b(?:without|ohne|sans|sin|senza|zonder|sem|bez) [^.?]{0,60}(?:sponsor|visa\b|visum)/i;
+
+/** Countries whose numbers keep their leading 0 behind the country code. */
+const KEEPS_ZERO = new Set(['39', '378', '379', '225', '229', '241', '242']);
+
+/** The number as dialled from abroad: "0151 234" behind +49 is "151 234". */
+function withoutTrunkZero(code: string, number: string): string {
+  if (!code || KEEPS_ZERO.has(code.replace(/\D/g, '').replace(/^00/, ''))) return number;
+  return number.replace(/^\(?0\)?[\s\-/.]*(?=[1-9(])/, '');
+}
+
+/**
+ * The whole number in an amount as people write it: "65.000,00 €", "65,000.50" and "65k" are all 65000.
+ * A separator before one or two last digits starts the decimals; any other groups thousands.
+ */
+export function wholeAmount(text: string): string {
+  const match = /(\d(?:[\d.,'’\s]*\d)?)\s*(k\b|tsd\b|tys\b|mil\b)?/i.exec(text);
+  if (!match) return '';
+  const digits = match[1].replace(/['’\s]/g, '');
+  const decimals = /[.,](\d{1,2})$/.exec(digits);
+  const whole = (decimals ? digits.slice(0, decimals.index) : digits).replace(/\D/g, '');
+  if (!match[2]) return whole;
+  return String(Math.round(Number(`${whole}.${decimals?.[1] ?? 0}`) * 1000));
+}
+
 function withSynonyms(value: string, table: string[][]): string[] {
   const v = norm(value);
   if (!v) return [];
@@ -369,6 +354,8 @@ export interface ResolveContext {
   has: (key: FieldKey) => boolean;
   /** The field only accepts digits. */
   numeric: boolean;
+  /** The field offers a list to choose from instead of a box to type in. */
+  choice?: boolean;
   /** The field's label, for questions that name what they ask about ("German proficiency"). */
   label?: string;
   /** How many fields with the same key came before this one on the page. */
@@ -390,60 +377,85 @@ export function resolve(key: FieldKey, p: Profile, ctx: ResolveContext): string[
       .filter(Boolean)
       .join(' ');
 
+  const salary = (amount: string): string[] => {
+    const digits = wholeAmount(amount);
+    if (ctx.numeric) return one(digits);
+    // "65.000 €" already says its currency.
+    const named = /[€$£]|[a-z]{3}\s*$/i.test(amount);
+    if (named || ctx.has('salaryCurrency')) return [amount, digits];
+    return [join(amount, p.salaryCurrency), amount, digits];
+  };
+
   switch (key) {
     case 'fullName':
       return one(join(p.firstName, p.lastName));
     case 'phone': {
       if (!p.phoneNumber.trim()) return [];
       if (ctx.has('phoneCountryCode')) return one(p.phoneNumber);
-      const full = join(p.phoneCountryCode, p.phoneNumber);
-      return ctx.numeric ? one(full.replace(/^\+/, '00').replace(/\D/g, '')) : one(full);
+      const full = join(p.phoneCountryCode, withoutTrunkZero(p.phoneCountryCode.trim(), p.phoneNumber.trim()));
+      if (ctx.numeric) return one(full.replace(/^\+/, '00').replace(/\D/g, ''));
+      // Without the spaces for boxes too short for them.
+      return [full, full.replace(/[^\d+]/g, '')];
     }
     case 'phoneCountryCode': {
       const code = p.phoneCountryCode.trim();
       if (!code) return [];
-      return [code, code.replace(/^\+/, '00'), code.replace(/^\+/, ''), ...withSynonyms(p.country, COUNTRIES)];
+      const codes = [code, code.replace(/^\+/, '00'), code.replace(/^\+/, '')];
+      // Several places share some codes ("Guernsey +44", "Canada +1"), so in a list the country's name decides.
+      return ctx.choice ? [...dialCountryNames(code, p.country), ...codes] : codes;
     }
     case 'street':
       return one(ctx.has('houseNumber') ? p.street : join(p.street, p.houseNumber));
     case 'website':
       return one(p.website || p.github);
     case 'country':
-      return withSynonyms(p.country, COUNTRIES);
+      return countryNames(p.country);
     case 'nationality':
       return one(p.nationality);
-    case 'location':
-      return one([p.city.trim(), p.country.trim()].filter(Boolean).join(', '));
+    case 'location': {
+      const city = p.city.trim();
+      const countries = countryNames(p.country);
+      // Place pickers name the country in their own language or by its code ("Berlin, DEU").
+      // Two letters are as likely a US state: "Ontario, CA" is not in Canada.
+      const clear = countries.filter((c, i) => i === 0 || c.length > 2 || /^(?:UK|US|GB)$/.test(c));
+      return city && clear.length ? clear.map((c) => `${city}, ${c}`) : one(city || p.country);
+    }
     case 'salaryMin':
     case 'salaryMax': {
       const amount = (key === 'salaryMin' ? p.salaryMin : p.salaryMax).trim() || p.salaryAmount.trim();
       if (!amount) return [];
-      const digits = amount.replace(/[^\d]/g, '');
-      if (ctx.numeric) return one(digits);
-      if (ctx.has('salaryCurrency')) return one(amount);
-      return [join(amount, p.salaryCurrency), amount, digits];
+      return salary(amount);
     }
     case 'salary': {
       const amount = p.salaryAmount.trim();
       if (!amount) return [];
-      const digits = amount.replace(/[^\d]/g, '');
-      if (ctx.numeric) return one(digits);
-      if (ctx.has('salaryCurrency')) return one(amount);
-      return [join(amount, p.salaryCurrency), amount, digits];
+      return salary(amount);
     }
     case 'salaryCurrency':
       return one(p.salaryCurrency);
+    // The list's own wording is picked where its options are known (src/engine/period.ts).
+    case 'salaryPeriod':
+      return [p.salaryPeriod];
     case 'yearsOfExperience': {
       const years = p.yearsOfExperience.trim();
       return years ? [years, `${years} years`, `${years}+`] : [];
     }
     case 'workAuthorized':
+      if (WITHOUT_SPONSORSHIP.test(ctx.label ?? '')) {
+        if (p.needsSponsorship === 'yes' || p.workAuthorized === 'no') return NO;
+        return p.needsSponsorship === 'no' ? yesNo(p.workAuthorized) : [];
+      }
+      return yesNo(p.workAuthorized);
+    // Which option says so depends on the list (statusChoice in src/engine/permit.ts).
+    case 'permitType':
+      return one(ownStatus(p) ?? '');
+    case 'veteran':
+      return p.veteran ? [...VETERAN[p.veteran], ...yesNo(p.veteran)] : [];
     case 'needsSponsorship':
     case 'willingToRelocate':
     case 'willingToTravel':
     case 'drivingLicence':
     case 'disability':
-    case 'veteran':
       return yesNo(p[key]);
     // Forms mix the two up ("Geschlecht: Herr / Frau"), so each also offers the other's wording to dropdowns.
     case 'gender':

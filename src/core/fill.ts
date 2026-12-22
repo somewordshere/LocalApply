@@ -38,19 +38,29 @@ export async function saveKeepFilling(on: boolean): Promise<void> {
 
 /** The site each tab is filling an application on, while it keeps filling; kept for the browser session only. */
 const stepKey = (tabId: number) => `filling:${tabId}`;
+/** Long enough to answer one step's questions; after that, a page of the site is no longer taken for the next step. */
+const STEP_EXPIRES_MS = 30 * 60 * 1000;
+
+interface Steps {
+  host: string;
+  /** When the last step was filled, ms since the epoch. */
+  at: number;
+}
 /** Session storage, where the browser has it; without it, fills just don't carry on to the next page. */
 const session = () => browser.storage.session as typeof browser.storage.session | undefined;
 
-export async function startSteps(tabId: number, host: string): Promise<void> {
-  await session()?.set({ [stepKey(tabId)]: host });
+/** Also called as each further step is filled, which starts the time anew. */
+export async function startSteps(tabId: number, host: string, now = Date.now()): Promise<void> {
+  const steps: Steps = { host, at: now };
+  await session()?.set({ [stepKey(tabId)]: steps });
 }
 
 export async function stopSteps(tabId: number): Promise<void> {
   await session()?.remove(stepKey(tabId));
 }
 
-export async function stepsHost(tabId: number): Promise<string | undefined> {
+export async function stepsHost(tabId: number, now = Date.now()): Promise<string | undefined> {
   const stored = (await session()?.get(stepKey(tabId))) ?? {};
-  const host = stored[stepKey(tabId)];
-  return typeof host === 'string' ? host : undefined;
+  const steps = stored[stepKey(tabId)] as Steps | undefined;
+  return typeof steps?.host === 'string' && now - steps.at < STEP_EXPIRES_MS ? steps.host : undefined;
 }

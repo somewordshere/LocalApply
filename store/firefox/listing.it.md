@@ -2,10 +2,10 @@
 
 Add under "Manage translations" → Italiano. The extension's own interface is available in this language too (switchable on the profile page).
 
-## Name (47 / 50 characters)
+## Name (46 / 50 characters)
 
 ```
-LocalApply – Compila candidature, senza account
+LocalApply – Compila candidature in automatico
 ```
 
 ## Summary (up to 250 characters)

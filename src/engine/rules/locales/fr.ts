@@ -1,11 +1,13 @@
 import type { Locale } from '../types';
 
-const ORGANISATION = ['entreprise', 'societe', 'utilisateur'];
+const NOT_A_PERSON = ['entreprise', 'societe', 'utilisateur', 'employeur', 'ecole', 'universite', 'etablissement'];
 
 export const fr: Locale = {
   fields: {
     coverLetterFile: ['lettre de motivation'],
+    permitType: ['titre de sejour'],
     workAuthorized: ['permis de travail', 'autorisee? a travailler'],
+    needsSponsorship: ['besoin (?:\\p{L}+ ){0,3}(?:permis de travail|visa|parrainage)'],
     willingToRelocate: ['demenag\\p{L}*', 'mobilite geographique'],
     willingToTravel: ['deplacements?', '(?:disponible|pret\\p{L}*) (?:a|pour) (?:voyager|des deplacements)'],
     drivingLicence: ['permis(?: de conduire)?'],
@@ -13,6 +15,7 @@ export const fr: Locale = {
     salaryMin: ['salaire min\\p{L}*', 'remuneration min\\p{L}*'],
     salaryMax: ['salaire max\\p{L}*', 'remuneration max\\p{L}*'],
     salaryCurrency: ['devise'],
+    salaryPeriod: ['periodicite'],
     salary: ['salaire', 'pretentions salariales', 'remuneration'],
     noticePeriod: ['preavis'],
     workStart: ['date de debut (?:du|de l) (?:poste|emploi|contrat)', 'en poste depuis'],
@@ -43,7 +46,7 @@ export const fr: Locale = {
     state: ['departement', 'region'],
     country: ['pays'],
     street: ['rue', 'adresse'],
-    location: ['lieu de residence'],
+    location: ['lieu de residence', 'ville (?:et )?pays'],
     currentTitle: ['poste actuel', 'intitule du poste'],
     currentEmployer: ['entreprise', 'employeur', 'societe'],
     educationLevel: ['niveau d (?:etudes?|education)', 'niveau de (?:formation|diplome)', 'diplome le plus eleve'],
@@ -58,9 +61,14 @@ export const fr: Locale = {
     degree: ['diplome'],
   },
   exclude: {
-    fullName: ORGANISATION,
-    firstName: ORGANISATION,
-    lastName: ORGANISATION,
+    fullName: NOT_A_PERSON,
+    firstName: NOT_A_PERSON,
+    lastName: NOT_A_PERSON,
+    workAuthorized: ['besoin'],
+    yearsOfExperience: ['experience avec'],
+    gender: ['pronoms?'],
+    city: ['pays'],
+    country: ['ville'],
     street: ['courriel', 'complement'],
     currentEmployer: ['pourquoi', 'notre', 'nous'],
   },

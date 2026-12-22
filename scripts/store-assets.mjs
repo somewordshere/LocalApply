@@ -325,7 +325,14 @@ try {
     await options.goto(`chrome-extension://${id}/options.html`);
     await options.getByText('All changes saved').waitFor();
     captures.profile = { page: await options.screenshot() };
-    await options.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // To the end of the last section; the slides crop areas of this view, so the footer below stays out of it and
+    // is hidden rather than cut through.
+    await options.evaluate(() => {
+      const footer = document.querySelector('footer');
+      const below = footer.offsetHeight + parseFloat(window.getComputedStyle(footer).marginTop);
+      footer.style.visibility = 'hidden';
+      window.scrollTo(0, document.documentElement.scrollHeight - window.innerHeight - below);
+    });
     captures.profileData = { page: await options.screenshot() };
     await options.close();
   }

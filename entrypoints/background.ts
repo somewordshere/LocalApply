@@ -4,6 +4,7 @@ import { logUrl, recordApplication } from '@/src/core/applications';
 import { fillTab, loadKeepFilling, readTabJob, startSteps, stepsHost, stopSteps } from '@/src/core/fill';
 import { isEditItem, isSaveItem, menuValue, refreshMenu, watchMenu } from '@/src/core/menu';
 import { noteAnswersUsed, saveLearned, type Learned } from '@/src/engine/learn';
+import type { Profile } from '@/src/profile/schema';
 import { activeProfileName, loadIndex, loadProfile, loadProfileById, saveProfile } from '@/src/profile/store';
 import type { Job } from '@/src/engine/job';
 import type { Message } from '@/src/core/messages';
@@ -62,16 +63,22 @@ export default defineBackground(() => {
     browser.tabs.sendMessage(tab.id, message, { frameId: info.frameId ?? 0 }).catch(() => {});
   });
 
+  // Each of these reads, changes and writes back; two at once (several frames, two tabs) would lose one change.
+  let queue: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const done = queue.then(work, work);
+    queue = done.catch(() => {});
+    return done;
+  };
+  const changeProfile = (change: (profile: Profile) => Profile) =>
+    inTurn(async () => {
+      const { active } = await loadIndex();
+      await saveProfile(change(await loadProfileById(active)), active);
+    });
   /** Answers typed into a form, saved into the active profile. */
-  const saveAnswers = async (answers: Learned[]) => {
-    const { active } = await loadIndex();
-    await saveProfile(saveLearned(await loadProfileById(active), answers), active);
-  };
+  const saveAnswers = (answers: Learned[]) => changeProfile((profile) => saveLearned(profile, answers));
   /** Counts each use of a saved answer, for the list on the profile page. */
-  const answersUsed = async (ids: string[]) => {
-    const { active } = await loadIndex();
-    await saveProfile(noteAnswersUsed(await loadProfileById(active), ids), active);
-  };
+  const answersUsed = (ids: string[]) => changeProfile((profile) => noteAnswersUsed(profile, ids));
 
   // Multi-step applications: once a tab has been filled, each following step on the same site is filled when it
   // loads, until the tab leaves the site or closes. Each page's top frame says which site it is on as it loads
@@ -111,12 +118,12 @@ export default defineBackground(() => {
         fills.delete(tabId);
         const url = merged.job.url || logUrl(tabUrl ?? '');
         if (merged.filled > 0 && url) {
-          void activeProfileName().then((profile) =>
+          void inTurn(async () =>
             recordApplication({
               company: merged.job.company ?? '',
               position: merged.job.position ?? '',
               url,
-              profile,
+              profile: await activeProfileName(),
               ...(merged.job.description ? { posting: merged.job.description } : {}),
             }),
           );
@@ -131,7 +138,8 @@ export default defineBackground(() => {
       const { result } = message;
       // Later steps of an application are part of the one already logged.
       if (!message.auto) noteFill(sender.tab.id, sender.tab.url, result.filled.length, message.job);
-      if (!message.auto && result.total > 0) {
+      // Steps filled on the way keep it going; a page where nothing was filled doesn't.
+      if (message.auto ? result.filled.length > 0 : result.total > 0) {
         const tabId = sender.tab.id;
         const host = hostOf(message.job?.url) || hostOf(sender.tab.url);
         void loadKeepFilling().then((on) => {
@@ -143,6 +151,11 @@ export default defineBackground(() => {
     if (message?.type === 'relay-fill') void fillTab(sender.tab.id);
     if (message?.type === 'page-loaded') void stepLoaded(sender.tab.id, message.host);
     if (message?.type === 'relay-undo') sendToTab(sender.tab.id, { type: 'undo' });
+    if (message?.type === 'relay-notice') {
+      browser.tabs.sendMessage(sender.tab.id, message.notice, { frameId: 0 }).catch(() => {});
+    }
+    // Whoever takes a fill back doesn't want the next page filled unasked.
+    if (message?.type === 'undo-result') void stopSteps(sender.tab.id);
     // The reply tells the page the answers are saved.
     if (message?.type === 'save-answers') return saveAnswers(message.answers).then(() => true);
   });

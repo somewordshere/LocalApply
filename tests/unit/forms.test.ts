@@ -26,7 +26,8 @@ describe('generic English form', () => {
   });
 
   it('answers yes/no radio questions', async () => {
-    await fillPage(document, profile, { location: nowhere });
+    // One asks about "the country where this job is located", which the posting has to tell.
+    await fillPage(document, profile, { location: nowhere, job: { countries: ['DE'] } });
     expect((document.querySelector('[name="auth"][value="1"]') as HTMLInputElement).checked).toBe(true);
     expect((document.querySelector('[name="spons"][value="0"]') as HTMLInputElement).checked).toBe(true);
   });

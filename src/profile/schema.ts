@@ -115,6 +115,8 @@ export interface Profile {
   startDate: string;
   workAuthorized: YesNo;
   needsSponsorship: YesNo;
+  /** What the right to work rests on, for forms that list statuses instead of asking yes or no. */
+  permitType: '' | 'citizen' | 'eu' | 'permanent' | 'permit';
   willingToRelocate: YesNo;
   willingToTravel: YesNo;
   drivingLicence: YesNo;
@@ -172,6 +174,7 @@ export const emptyProfile: Profile = {
   startDate: '',
   workAuthorized: '',
   needsSponsorship: '',
+  permitType: '',
   willingToRelocate: '',
   willingToTravel: '',
   drivingLicence: '',
@@ -191,6 +194,14 @@ export const emptyProfile: Profile = {
   disability: '',
   veteran: '',
 };
+
+/** Whether parsed JSON is an exported profile, from this version or an older one, rather than some other file. */
+export function isProfileExport(raw: unknown): boolean {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return false;
+  return Object.keys(emptyProfile).filter((key) => key in raw).length >= MIN_PROFILE_KEYS;
+}
+/** Every version so far exported many more; a chance match of one or two names is no profile. */
+const MIN_PROFILE_KEYS = 5;
 
 /**
  * Accepts anything read from storage or an imported file and returns a complete profile:

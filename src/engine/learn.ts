@@ -1,7 +1,8 @@
 import { questionKeywords, type CustomAnswer, type Profile } from '../profile/schema';
 import { fillPlaceholders, withPlaceholders, type Job } from './job';
-import { findCustom, matchField, type Hint } from './match';
+import { findCustom, findOwn, matchField, worthSaving, type Hint } from './match';
 import { fieldOf, scan } from './scan';
+import { pickOption } from './text';
 import type { Field } from './types';
 
 /** An answer the applicant typed or picked for a question LocalApply had no answer for, ready to be saved. */
@@ -19,7 +20,7 @@ const MAX_ANSWER = 5000;
 const FREE_TEXT_TYPES = new Set(['', 'text']);
 /** "Please select", "-- choose --" and the like: a dropdown's prompt, not an answer. */
 const PROMPT_OPTION =
-  /^W*(select|please|choose|bitte|ausw[aä]hlen|w[aä]hlen|s[ée]lectionn|choisi|selecciona|elige|seleziona|scegli|selecteer|kies|selecione|escolha|wybierz)/i;
+  /^\W*(select|please|choose|bitte|ausw[aä]hlen|w[aä]hlen|s[ée]lectionn|choisi|selecciona|elige|seleziona|scegli|selecteer|kies|selecione|escolha|wybierz)/i;
 /** Questions whose answer must never be kept, whatever the applicant types. */
 const SENSITIVE =
   /\b(pass(word|wort|e)?|kennwort|iban|bic|swift|credit card|card number|kreditkarte|cvv|cvc|ssn|social security|sozialversicherung|tax id|steuer[- ]?id|steuernummer|passport|reisepass|ausweis|captcha|verification code|one[- ]?time|otp|pin)\b/i;
@@ -72,15 +73,29 @@ export function learnFrom(
   if (!/\p{L}{3}/u.test(label) || SENSITIVE.test(label)) return null;
   // "one-time-code", "cc-number" and the like; "on" and "off" say nothing about the field.
   if (field.autocomplete.some((token) => token !== 'on' && token !== 'off')) return null;
-  // A profile field: the profile is the place to change it.
-  if (matchField(field, options.hints)) return null;
+  // A profile field: the profile is the place to change it, unless this very question has its own answer.
+  const key = matchField(field, options.hints);
+  if (key && !worthSaving(field, key, profile) && !findOwn(field, profile.customAnswers)) return null;
 
   const typed = answerOf(field).trim();
-  if (!typed || typed.length > MAX_ANSWER || profileTexts(profile).has(typed.toLowerCase())) return null;
+  if (!typed || typed.length > MAX_ANSWER) return null;
+  // Only for typed text: the profile's own yes and no say nothing about a "Yes" picked for another question.
+  if (!field.options.length && profileTexts(profile).has(typed.toLowerCase())) return null;
   const answer = withPlaceholders(typed, options.job);
   const saved = findCustom(field, profile.customAnswers);
   if (!saved) return { label, answer };
-  if (saved.answer.trim() === answer || fillPlaceholders(saved.answer, options.job)?.trim() === typed) return null;
+  const filled = fillPlaceholders(saved.answer, options.job)?.trim();
+  if (saved.answer.trim() === answer || filled === typed) return null;
+  // The saved "Yes" picks the option "Yes, I do": still the same answer.
+  if (
+    filled &&
+    field.options.length &&
+    pickOption(
+      field.options.map((o) => ({ ...o, ref: o.text })),
+      [filled],
+    ) === typed
+  )
+    return null;
   return { label, answer, replaces: saved.id };
 }
 

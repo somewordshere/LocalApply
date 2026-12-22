@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "wxt build && node tests/e2e/chrome.mjs",
+    "audit:live": "node scripts/audit-live.mjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run lint:firefox",
     "icons": "node scripts/make-icons.mjs",
     "store-assets": "wxt build && node scripts/store-assets.mjs",

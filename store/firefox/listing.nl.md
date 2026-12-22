@@ -2,10 +2,10 @@
 
 Add under "Manage translations" → Nederlands. The extension's own interface is available in this language too (switchable on the profile page).
 
-## Name (49 / 50 characters)
+## Name (47 / 50 characters)
 
 ```
-LocalApply – Sollicitaties invullen, geen account
+LocalApply – Sollicitaties automatisch invullen
 ```
 
 ## Summary (up to 250 characters)

@@ -34,7 +34,7 @@ Everything stays in the browser: no account, no server, no AI service, no networ
 - **Several profiles:** keep one per language or kind of job (a German CV, a QA one) and pick it in the popup before you fill.
 - **Looks the way you like:** five colour palettes (Forest, Ocean, Plum, Clay, Graphite), and a light or dark theme that follows your system or stays the way you set it.
 
-It works on ordinary company career pages and on Greenhouse, Ashby, Personio, Recruitee and Teamtailor, with site-specific handling for Workday, Lever, SmartRecruiters, SAP SuccessFactors and LinkedIn Easy Apply. Workable, iCIMS, Taleo, softgarden, d.vinci, rexx, Umantis and JOIN are recognised too; their handling hasn't been tried on live postings yet, so reports are welcome: **Why wasn't something filled?** in the popup can save a copy of a form for an issue.
+It works on ordinary company career pages, and has been tried on live postings on Greenhouse, Lever, Ashby, Personio, Recruitee, Teamtailor, Workable, softgarden, d.vinci, rexx and Umantis. Workday, SmartRecruiters, SAP SuccessFactors, LinkedIn Easy Apply, iCIMS, Taleo and JOIN are supported too but less tested, so reports are welcome: **Why wasn't something filled?** in the popup can save a copy of a form for an issue.
 
 ## Installation
 

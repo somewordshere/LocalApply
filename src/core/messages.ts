@@ -4,7 +4,21 @@ import type { Learned } from '../engine/learn';
 import type { FillResult } from '../engine/types';
 import type { UndoResult } from '../engine/undo';
 
+/**
+ * What a frame has to tell the applicant. Always shown by the top frame: an embedded form is often taller than
+ * the screen, so a notice in its own corner would be out of sight.
+ */
+export type Notice =
+  | { type: 'notice'; text: string }
+  /** Added up over the frames of one fill. `auto`: the next step of an application. */
+  | { type: 'notice-filled'; filled: number; open: number; skipped: number; auto?: boolean }
+  | { type: 'notice-undone'; restored: number; manual: number };
+
 export type Message =
+  /** Background -> the top frame: show what a frame has to say. */
+  | Notice
+  /** Frame -> background: have the top frame show this. */
+  | { type: 'relay-notice'; notice: Notice }
   /** Popup or background -> every frame of a tab: fill now. `auto`: the next step of an application, filled unasked. */
   | { type: 'fill'; overwrite?: boolean; job?: Job; auto?: boolean }
   /** Popup or background -> the top frame: which company and job is this page about? Answers with a Job. */
@@ -12,7 +26,7 @@ export type Message =
   /** Frame -> background: ask all frames of my tab to fill (floating button). */
   | { type: 'relay-fill' }
   /** Frame -> popup: this frame received the command. */
-  | { type: 'fill-start' }
+  | { type: 'fill-start'; auto?: boolean }
   /** Frame -> popup and background: this frame is done. */
   | { type: 'fill-result'; result: FillResult; job?: Job; auto?: boolean }
   /** Popup -> every frame of a tab: press the form's "add" button for jobs or schools, then fill. */

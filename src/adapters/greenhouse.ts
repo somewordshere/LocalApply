@@ -6,6 +6,8 @@ export const greenhouse: Adapter = {
     /(^|\.)greenhouse\.io$/.test(location.hostname) ||
     Boolean(doc.querySelector('form#application_form, form#application-form')),
   hints: [
+    // The country picker of the phone number ("Germany +49") has the id "country".
+    { selector: '.phone-input__country', key: 'phoneCountryCode' },
     { selector: '#first_name, [name="job_application[first_name]"]', key: 'firstName' },
     { selector: '#last_name, [name="job_application[last_name]"]', key: 'lastName' },
     { selector: '#email, [name="job_application[email]"]', key: 'email' },

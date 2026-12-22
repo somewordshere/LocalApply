@@ -56,9 +56,25 @@ export function useProfile() {
       // The popup saves answers too; take them in so the next save here does not overwrite them.
       show({ ...external, ...unsaved.current });
     });
+    // Closing the tab right after typing must not lose the last words.
+    const flush = () => {
+      if (timer.current === undefined || !latest.current || !shownId.current) return;
+      clearTimeout(timer.current);
+      timer.current = undefined;
+      unsaved.current = {};
+      void saveProfile(latest.current, shownId.current).then(
+        () => setState('saved'),
+        () => setState('error'),
+      );
+    };
+    const onHide = () => document.visibilityState === 'hidden' && flush();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', flush);
     return () => {
       stop();
       clearTimeout(justSavedTimer.current);
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', flush);
     };
   }, []);
 
