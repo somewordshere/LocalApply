@@ -5,7 +5,21 @@ const NO_WORDS = new Set(NO.map(norm));
 
 /** Whether an option is the chosen one: a ticked radio button or checkbox, or a pressed button. */
 export const isChosen = (el: Element): boolean =>
-  el instanceof HTMLInputElement ? el.checked : el.getAttribute('aria-pressed') === 'true';
+  el instanceof HTMLInputElement
+    ? el.checked
+    : el.getAttribute(el.getAttribute('role') === 'radio' ? 'aria-checked' : 'aria-pressed') === 'true';
+
+/** Radio buttons that are elements of the page's own (SmartRecruiters' <spl-radio>), by the group around them. */
+export function radioElements(roots: ParentNode[]): Map<Element, HTMLElement[]> {
+  const groups = new Map<Element, HTMLElement[]>();
+  for (const root of roots) {
+    for (const el of root.querySelectorAll<HTMLElement>('[role="radio"]')) {
+      const group = el.closest('[role="radiogroup"]') ?? el.parentElement;
+      if (el.localName.includes('-') && group) groups.set(group, [...(groups.get(group) ?? []), el]);
+    }
+  }
+  return groups;
+}
 
 /**
  * Whether several choices start with the applicant's "Yes" (or "No") and differ in what follows: "Yes, for good /

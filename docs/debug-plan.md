@@ -105,12 +105,14 @@ Run it before each minor release and after any change to `src/engine/` or `src/a
 
 Filled for a made-up person, never submitted, in December 2026.
 
-| System                                                                                                  | State                                                                                          |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Ashby, Greenhouse, Lever, Personio, Recruitee, Teamtailor, Workable, softgarden, d.vinci, rexx, Umantis | Filled; every line of the output read                                                          |
-| SmartRecruiters                                                                                         | Not tried: it answers automated browsers with a CAPTCHA. Needs somebody to open a form by hand |
-| Workday, SAP SuccessFactors, Taleo, iCIMS, LinkedIn Easy Apply                                          | Not tried: they want an account first. Built from their markup and fixtures only               |
-| JOIN                                                                                                    | Not tried: it asks for an email address and a security check before it shows its form          |
+| System                                                                                                  | State                                                                                            |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Ashby, Greenhouse, Lever, Personio, Recruitee, Teamtailor, Workable, softgarden, d.vinci, rexx, Umantis | Filled; every line of the output read                                                            |
+| SmartRecruiters                                                                                         | Both pages opened by hand and their controls tried; the filling itself ran on a copy of the form |
+| Workday                                                                                                 | Filled on a real form up to step 4 of 5; the last step needs the company's terms accepted        |
+| LinkedIn Easy Apply                                                                                     | Steps 1 to 3 looked at; the filling itself ran on a copy of the form                             |
+| SAP SuccessFactors, Taleo, iCIMS                                                                        | Not tried: they want an account first. Built from their markup and fixtures only                 |
+| JOIN                                                                                                    | Tried by the maintainer by hand: works                                                           |
 
 ## Still open
 
@@ -118,7 +120,7 @@ Most useful first.
 
 | #   | What                                                                                                                                         | Rank | Idea                                                                                                     |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------- |
-| 1   | The systems behind a login, and SmartRecruiters and JOIN, have never been tried on a real posting.                                           | 1, 3 | One applicant account per system, by hand, with **Save a copy of this form** at every step as a fixture. |
+| 1   | SuccessFactors, Taleo and iCIMS have never been tried on a real posting.                                                                     | 1, 3 | One applicant account per system, by hand, with **Save a copy of this form** at every step as a fixture. |
 | 2   | When a posting names only a town ("Munich"), permit questions about "the country of this job" stay open.                                     | 4    | Compare the town with the applicant's own; a list of towns would be guesswork.                           |
 | 3   | Notice periods in lists ("3 months to the end of the quarter") are matched by their words only.                                              | 4    | Read number and unit, and choose only when one option has both.                                          |
 | 4   | Undo can't return a pair of yes/no buttons to "nothing chosen", or take back a file the page has already sent off. It says so in the notice. | 4    | Limit of the page; keep the notice.                                                                      |

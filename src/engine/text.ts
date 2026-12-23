@@ -45,10 +45,16 @@ export interface PickRules {
 }
 
 /** Picks the option that best matches one of the candidates, earlier candidates first. */
-export function pickOption<T>(
+export function pickOption<T>(options: Option<T>[], candidates: string[], rules: PickRules = {}): T | undefined {
+  // Names are capitalised as people please: "LinkedIn" is also "Linkedin", which norm() takes for one word less.
+  return pickBy(norm, options, candidates, rules) ?? pickBy((s) => norm(s.toLowerCase()), options, candidates, rules);
+}
+
+function pickBy<T>(
+  norm: (s: string) => string,
   options: Option<T>[],
   candidates: string[],
-  { numericValues = true, allWords = false, exactly = [] }: PickRules = {},
+  { numericValues = true, allWords = false, exactly = [] }: PickRules,
 ): T | undefined {
   const opts = options.map((o) => ({ t: norm(o.text), v: norm(o.value ?? ''), ref: o.ref })).filter((o) => o.t || o.v);
   const cands = candidates.map(norm).filter(Boolean);

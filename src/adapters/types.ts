@@ -14,6 +14,8 @@ export interface Adapter {
   hints: Hint[];
   /** Limits scanning to the application form when the page has unrelated inputs; null means it isn't open. */
   scope?: (doc: Document) => ParentNode | null;
+  /** Where only one job or school can be edited at a time: which one this field is about, by those already there. */
+  blockIndex?: (el: Element) => number | undefined;
   /** False while the application form is not on screen (single-page sites). */
   ready?: (doc: Document) => boolean;
 }

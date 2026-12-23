@@ -1,4 +1,4 @@
-import { buttonPairs } from './choice';
+import { buttonPairs, radioElements } from './choice';
 import { isNamedTrap, isOutOfSight } from './trap';
 import type { Field, FieldKind, FieldOption } from './types';
 
@@ -44,6 +44,8 @@ function inPageChrome(el: Element): boolean {
 
 const REQUIRED_MARK =
   /\*|\b(required|erforderlich|pflichtfeld|obligatoire|obligatorio|obbligatorio|verplicht|wymagane)\b/i;
+/** The search box of a Workday list. Nothing about it says so to a screen reader, and it never holds the answer. */
+export const SEARCH_LIST = 'input[data-uxi-widget-type="selectinput"]';
 const LANGUAGE_SWITCH = /^((select|choose|change) language|sprache (aus)?w[aä]hlen)\b|^(language|sprache)$/i;
 
 const MAX_LABEL = 200;
@@ -60,6 +62,24 @@ export function shadowRoots(root: ParentNode): ParentNode[] {
   return roots;
 }
 
+/** closest(), also past the shadow roots the element sits in. */
+export function closestAcross(el: Element, selector: string): Element | null {
+  for (let node: Element | null = el; node; node = (node.getRootNode() as ShadowRoot).host ?? null) {
+    const found = node.closest(selector);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** What the page draws inside a node: a shadow root in place of the children, and what was put into a slot. */
+export function drawnIn(node: Node): Node[] {
+  if (node instanceof HTMLSlotElement) {
+    const given = node.assignedNodes();
+    return given.length ? given : [...node.childNodes];
+  }
+  return [...((node as Element).shadowRoot ?? node).childNodes];
+}
+
 export function isVisible(el: Element): boolean {
   const check = (el as Element & { checkVisibility?: (o?: object) => boolean }).checkVisibility;
   if (typeof check === 'function') return check.call(el, { visibilityProperty: true });
@@ -70,13 +90,26 @@ export function isVisible(el: Element): boolean {
   return true;
 }
 
+/** The control itself or, where the page has drawn it anew (Workday does so after a date), the one now in its place. */
+export function current<T extends Element>(el: T): T {
+  if (el.isConnected || !el.id) return el;
+  const twin = el.ownerDocument.getElementById(el.id);
+  return twin?.tagName === el.tagName && twin.getAttribute('type') === el.getAttribute('type')
+    ? (twin as Element as T)
+    : el;
+}
+
 function clean(text: string | null | undefined): string {
   return (text ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
 }
 
-function byId(el: Element, id: string): Element | null {
-  const root = el.getRootNode() as Document | ShadowRoot;
-  return root.getElementById?.(id) ?? el.ownerDocument.getElementById(id);
+/** The element with that id, looked for beside the control first, then in every root around it. */
+export function byId(el: Element, id: string): HTMLElement | null {
+  for (let node: Element | null = el; node; node = (node.getRootNode() as ShadowRoot).host ?? null) {
+    const found = (node.getRootNode() as Document | ShadowRoot).getElementById?.(id);
+    if (found) return found;
+  }
+  return el.ownerDocument.getElementById(id);
 }
 
 /** Visible text of a container, leaving out form controls and anything `skip` rejects. */
@@ -90,7 +123,7 @@ function textOf(node: Element, skip: (el: Element) => boolean = () => false): st
     if (n.nodeType !== 1) return;
     const el = n as Element;
     if (el.matches(JUNK) || skip(el)) return;
-    for (const child of el.childNodes) walk(child);
+    for (const child of el instanceof HTMLSlotElement ? drawnIn(el) : el.childNodes) walk(child);
     out += ' ';
   };
   walk(node);
@@ -126,9 +159,26 @@ function referencedText(el: Element): string {
   return clean(
     ids
       .split(/\s+/)
-      .map((id) => byId(el, id)?.textContent ?? '')
+      .map((id) => byId(el, id))
+      .map((named) => (named?.querySelector('slot') ? textOf(named) : (named?.textContent ?? '')))
       .join(' '),
   );
+}
+
+/** Whether a dropdown button is named after what it shows ("Select One Required"), not after its question. */
+function namesOnlyItsChoice(el: HTMLElement, name: string): boolean {
+  if (el instanceof HTMLInputElement) return false;
+  const shown = clean(el.textContent);
+  return shown !== '' && name.replace(shown, '').replace(REQUIRED_MARK, '').trim() === '';
+}
+
+/** The legend of a fieldset around this control alone, as Workday puts one around every question. */
+function legendOf(el: HTMLElement): string {
+  const fieldset = el.closest('fieldset');
+  const legend = fieldset?.querySelector('legend');
+  if (!fieldset || !legend || legend.contains(el)) return '';
+  const others = [...fieldset.querySelectorAll(FIELD_SELECTOR)].some((f) => f !== el && isVisible(f));
+  return others ? '' : textOf(legend);
 }
 
 function labelOf(el: HTMLElement): string {
@@ -140,7 +190,9 @@ function labelOf(el: HTMLElement): string {
     if (text) return text;
   }
   const aria = clean(el.getAttribute('aria-label'));
-  if (aria) return aria;
+  if (aria && !namesOnlyItsChoice(el, aria)) return aria;
+  const legend = legendOf(el);
+  if (legend) return legend;
   const near = nearbyText(el, new Set([el]));
   if (near) return near;
   return clean(el.getAttribute('placeholder') || el.getAttribute('title'));
@@ -189,11 +241,46 @@ function pairLabel(parent: Element, buttons: HTMLElement[]): string {
   );
 }
 
+/** The question above radio buttons that are elements of the page's own, and what each one is called. */
+function radioField(group: Element, radios: HTMLElement[]): Field {
+  const named = group.shadowRoot?.querySelector('label, legend');
+  const label =
+    referencedText(group) ||
+    clean(group.getAttribute('aria-label')) ||
+    (named && textOf(named)) ||
+    nearbyText(group, new Set(radios), (el) => el.matches('[role="radio"]'));
+  const options = radios.map((el) => ({
+    text: clean(el.getAttribute('aria-label') || el.getAttribute('label') || el.textContent),
+    value: el.getAttribute('value') ?? '',
+    el,
+  }));
+  const field = describe(radios[0], 'radio', label, options);
+  field.required ||= group.hasAttribute('required') || group.getAttribute('aria-required') === 'true';
+  return field;
+}
+
 function optionLabel(el: HTMLInputElement): string {
   const label = el.labels?.[0];
   return (
     clean(label?.textContent) || clean(el.getAttribute('aria-label')) || clean(el.nextSibling?.textContent) || el.value
   );
+}
+
+/**
+ * The question and options of a radio or checkbox group. LinkedIn names every button after the question; what
+ * each one stands for is then only in the text beside it.
+ */
+function groupOf(inputs: HTMLInputElement[]): { label: string; options: FieldOption[] } {
+  let texts = inputs.map(optionLabel);
+  let label: string | undefined;
+  if (inputs.length > 1 && new Set(texts).size === 1 && inputs.every((i) => i.getAttribute('aria-label'))) {
+    label = texts[0];
+    texts = inputs.map((i) => nearbyText(i, new Set([i])));
+  }
+  return {
+    label: label ?? groupLabel(inputs),
+    options: inputs.map((el, i) => ({ text: texts[i], value: el.value, el })),
+  };
 }
 
 function kindOf(el: HTMLElement): FieldKind | null {
@@ -206,6 +293,7 @@ function kindOf(el: HTMLElement): FieldKind | null {
     if (type === 'checkbox') return 'checkbox';
     if (type === 'file') return 'file';
     if (type === 'date' || type === 'month') return 'date';
+    if (el.matches(SEARCH_LIST)) return 'combobox';
     if (el.getAttribute('role') === 'combobox' || el.getAttribute('aria-autocomplete') === 'list') return 'combobox';
     return 'text';
   }
@@ -326,21 +414,28 @@ export function scan(root: ParentNode): Field[] {
     fields.push(describe(buttons[0], 'radio', pairLabel(parent, buttons), options));
   }
 
+  for (const [group, radios] of radioElements(roots)) {
+    if (inPageChrome(group) || !isVisible(group)) continue;
+    if (radios.some((r) => r.getAttribute('aria-disabled') === 'true')) continue;
+    fields.push(radioField(group, radios));
+  }
+
   for (const radios of radioGroups.values()) {
-    const options = radios.map((r) => ({ text: optionLabel(r), value: r.value, el: r }));
-    const field = describe(radios[0], 'radio', groupLabel(radios), options);
+    const { label, options } = groupOf(radios);
+    const field = describe(radios[0], 'radio', label, options);
     field.required = field.required || radios.some((r) => r.required);
     fields.push(field);
   }
 
   // Several checkboxes sharing a name are one multiple-choice question; a lone one stands by itself.
   for (const boxes of checkGroups.values()) {
-    if (boxes.length === 1) {
-      fields.push(describe(boxes[0], 'checkbox', labelOf(boxes[0]), []));
+    // "I currently work here" in every block of a work history: one question each time, not one with many answers.
+    if (new Set(boxes.map(labelOf)).size === 1) {
+      for (const box of boxes) fields.push(describe(box, 'checkbox', labelOf(box), []));
       continue;
     }
-    const options = boxes.map((b) => ({ text: optionLabel(b), value: b.value, el: b }));
-    const field = describe(boxes[0], 'checkgroup', groupLabel(boxes), options);
+    const { label, options } = groupOf(boxes);
+    const field = describe(boxes[0], 'checkgroup', label, options);
     field.required = field.required || boxes.some((b) => b.required);
     fields.push(field);
   }

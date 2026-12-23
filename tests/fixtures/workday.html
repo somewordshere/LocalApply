@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <!-- Step "My Information" as seen on a live posting in December 2026; tests/unit/workday.test.ts makes its lists work. -->
+  <body>
+    <div data-automation-id="formField-source">
+      <label for="source--source"><span>How Did You Hear About Us?<abbr aria-hidden="true">*</abbr></span></label>
+      <div data-automation-id="multiSelectContainer" id="list-source" data-uxi-widget-type="multiselect">
+        <input id="source--source" placeholder="Search" autocomplete="off" aria-required="true" data-uxi-widget-type="selectinput" data-uxi-multiselect-id="list-source" />
+        <div aria-hidden="true" data-automation-id="promptAriaInstruction">0 items selected</div>
+      </div>
+    </div>
+    <div data-automation-id="formField-candidateIsPreviousWorker">
+      <fieldset>
+        <legend><label id="radio-label1">Have you previously worked for ACME as an employee or contractor?<abbr>*</abbr></label></legend>
+        <div aria-labelledby="radio-label1" id="previousWorker--candidateIsPreviousWorker">
+          <div><input id="prev-yes" name="candidateIsPreviousWorker" type="radio" /><label for="prev-yes">Yes</label></div>
+          <div><input id="prev-no" name="candidateIsPreviousWorker" type="radio" /><label for="prev-no">No</label></div>
+        </div>
+      </fieldset>
+    </div>
+    <label for="name--legalName--firstName">Given Name<abbr>*</abbr></label>
+    <input type="text" id="name--legalName--firstName" name="legalName--firstName" aria-required="true" />
+    <label for="name--legalName--lastName">Family Name<abbr>*</abbr></label>
+    <input type="text" id="name--legalName--lastName" name="legalName--lastName" aria-required="true" />
+    <div data-automation-id="formField-countryPhoneCode">
+      <label for="phoneNumber--countryPhoneCode"><span>Country Phone Code<abbr aria-hidden="true">*</abbr></span></label>
+      <div data-automation-id="multiSelectContainer" id="list-code" data-uxi-widget-type="multiselect">
+        <input id="phoneNumber--countryPhoneCode" placeholder="Search" autocomplete="off" aria-required="true" data-uxi-widget-type="selectinput" data-uxi-multiselect-id="list-code" />
+        <div aria-hidden="true" data-automation-id="promptAriaInstruction">1 item selected, United States of America (+1)</div>
+        <ul role="listbox" data-automation-id="selectedItemList" aria-label="items selected">
+          <li role="presentation"><div role="option" data-automation-id="selectedItem" aria-label="United States of America (+1), press delete to clear value."><div data-automation-id="DELETE_charm"></div><p>United States of America (+1)</p></div></li>
+        </ul>
+      </div>
+    </div>
+    <label for="phoneNumber--phoneNumber">Phone Number<abbr>*</abbr></label>
+    <input type="text" id="phoneNumber--phoneNumber" name="phoneNumber" aria-required="true" />
+  </body>
+</html>

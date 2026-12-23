@@ -915,6 +915,28 @@ const results = (
           await page.close();
         });
 
+        await step('in a modal window (LinkedIn), the notice is on top and its Undo works', async () => {
+          await context.route('https://www.linkedin.com/**', (route) =>
+            route.fulfill({
+              contentType: 'text/html; charset=utf-8',
+              body: `<!doctype html><html><body><h1>QA</h1>${fixture('linkedin-dialog.html')}<script>document.querySelector('dialog').showModal()</script></body></html>`,
+            }),
+          );
+          const page = await context.newPage();
+          await page.goto('https://www.linkedin.com/jobs/view/1/apply/');
+          await page.bringToFront();
+          await fillActiveTab();
+          const notice = page.getByRole('status').filter({ hasText: 'Filled' });
+          await notice.waitFor();
+          assert.notEqual(await page.inputValue('#t'), '');
+          const place = await notice.boundingBox();
+          assert.ok(place.y > page.viewportSize().height - 150, `in the corner of the screen, not at ${place.y}`);
+          await notice.getByRole('button', { name: 'Undo' }).click({ timeout: 3000 });
+          await page.getByRole('status').filter({ hasText: 'Undid' }).waitFor();
+          assert.equal(await page.inputValue('#t'), '');
+          await page.close();
+        });
+
         await step('a form the page draws anew in the middle of a fill is filled again', async () => {
           await context.route('https://redrawn.example.com/**', (route) =>
             route.fulfill({

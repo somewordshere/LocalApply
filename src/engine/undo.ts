@@ -1,6 +1,7 @@
 import { isChosen } from './choice';
-import { fire, setNativeValue, typeIntoEditor } from './fill';
+import { chosenIn, fire, setNativeValue, typeIntoEditor } from './fill';
 import { clearHighlights, highlight } from './report';
+import { current } from './scan';
 import type { Field } from './types';
 
 /** Puts a field back the way it was before the fill. Resolves to false when that was not possible. */
@@ -43,9 +44,10 @@ export function remember(field: Field): Restore {
           return Boolean(before);
         };
       }
-      const inputs = field.options.map((o) => o.el as HTMLInputElement);
-      const before = inputs.map((i) => i.checked);
+      const controls = field.options.map((o) => o.el as HTMLInputElement);
+      const before = controls.map((i) => i.checked);
       return () => {
+        const inputs = controls.map(current);
         // Clicking goes through the page's own handlers; a radio can only be unticked directly.
         inputs.forEach((input, i) => {
           if (input.checked !== before[i] && (field.kind === 'checkgroup' || before[i])) input.click();
@@ -70,10 +72,9 @@ export function remember(field: Field): Restore {
       };
     }
     case 'select': {
-      const select = el as HTMLSelectElement;
-      const index = select.selectedIndex;
-      const value = select.value;
+      const { selectedIndex: index, value } = el as HTMLSelectElement;
       return () => {
+        const select = current(el as HTMLSelectElement);
         setNativeValue(select, value);
         select.selectedIndex = index;
         fire(select, 'input');
@@ -86,7 +87,9 @@ export function remember(field: Field): Restore {
       // Only a dropdown that still shows what it showed before counts as put back.
       const shown = () =>
         el instanceof HTMLInputElement
-          ? `${el.value}|${el.closest('[class*="control"]')?.textContent ?? ''}`
+          ? [el.value, el.closest('[class*="control"]')?.textContent, ...chosenIn(el).map((c) => c.textContent)].join(
+              '|',
+            )
           : (el.textContent ?? '');
       const before = shown();
       return () => shown() === before;
@@ -95,10 +98,11 @@ export function remember(field: Field): Restore {
       if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
         const before = el.value;
         return () => {
-          setNativeValue(el, before);
-          fire(el, 'input');
-          fire(el, 'change');
-          return el.value === before;
+          const box = current(el);
+          setNativeValue(box, before);
+          fire(box, 'input');
+          fire(box, 'change');
+          return box.value === before;
         };
       }
       const before = el.textContent ?? '';
@@ -116,7 +120,7 @@ export function remember(field: Field): Restore {
  */
 export function rememberFill(changes: Change[], added = false): void {
   if (!changes.length) return;
-  lastFill = added ? [...lastFill.filter((c) => c.field.el.isConnected), ...changes] : changes;
+  lastFill = added ? [...lastFill.filter((c) => current(c.field.el).isConnected), ...changes] : changes;
 }
 
 /** Puts back every field the most recent fill changed. Fields it cannot put back stay outlined. */
@@ -124,7 +128,7 @@ export function undoLastFill(doc: Document): UndoResult {
   const result: UndoResult = { restored: 0, manual: [] };
   clearHighlights(doc);
   for (const { field, restore } of [...lastFill].reverse()) {
-    if (restore()) {
+    if (current(field.el).isConnected && restore()) {
       result.restored++;
     } else {
       result.manual.push({ label: field.label || field.placeholder || 'Unlabelled field' });

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { pickOption } from '../../src/engine/text';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { pickAdapter } from '../../src/adapters';
@@ -501,6 +503,18 @@ describe('a page still starting up', () => {
 });
 
 describe('systems tried live in December 2026', () => {
+  it('tells radio buttons apart that are all named after their question (LinkedIn)', async () => {
+    document.body.innerHTML = readFileSync('tests/fixtures/linkedin-dialog.html', 'utf8');
+    document.querySelector('dialog')!.setAttribute('open', '');
+    const radios = scan(document).filter((f) => f.kind === 'radio');
+    expect(radios.map((f) => [f.label, f.options.map((o) => o.text)])).toEqual([
+      ['Are you legally authorized to work in Germany?', ['Yes', 'No']],
+      ['Are you comfortable working in an onsite setting?', ['Yes', 'No']],
+    ]);
+    await fill({ ...profile, country: 'Germany', workAuthorized: 'yes' });
+    expect([...document.querySelectorAll('input:checked')].map((el) => el.id)).toEqual(['authYes']);
+  });
+
   it('does not take what the page calls itself for the employer (softgarden, rexx, Umantis)', () => {
     const job = 'Key Account Manager (m/w/d)';
     page(
@@ -589,6 +603,16 @@ describe('systems tried live in December 2026', () => {
       expect(undoLastFill(document)).toEqual({ restored: 0, manual: [{ label: 'Lebenslauf' }] });
     });
 
+    it('is not handed in twice when Fill is pressed again (Workday)', async () => {
+      vi.useFakeTimers();
+      uploader(true);
+      await attach();
+      const sent = vi.fn();
+      document.getElementById('f')!.addEventListener('change', sent);
+      expect(await attach()).toMatchObject({ filled: [], skipped: 1 });
+      expect(sent).not.toHaveBeenCalled();
+    });
+
     it('is reported when the page never shows it', async () => {
       vi.useFakeTimers();
       uploader(false);
@@ -601,5 +625,14 @@ describe('systems tried live in December 2026', () => {
       '<div id="btn_cvparser"><label for="q">Upload Lebenslauf</label><input id="q" type="file" name="cv_lebenslauf" /></div>';
     const adapter = pickAdapter({ hostname: 'acme.rexx-systems.com', pathname: '/x-de-f1.html' }, document);
     expect(matchField(scan(document)[0], adapter!.hints)).toBeNull();
+  });
+});
+
+describe('option names', () => {
+  it('finds a name however it is capitalised', () => {
+    const options = ['Indeed', 'Linkedin Jobs', 'Github'].map((text) => ({ text, ref: text }));
+    expect(pickOption(options, ['LinkedIn'])).toBe('Linkedin Jobs');
+    expect(pickOption(options, ['GitHub'])).toBe('Github');
+    expect(pickOption(options, ['StepStone'])).toBeUndefined();
   });
 });

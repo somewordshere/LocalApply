@@ -1,6 +1,6 @@
 import type { StoredFile } from '../profile/schema';
 import { isChosen } from './choice';
-import { isVisible } from './scan';
+import { byId, drawnIn, isVisible, SEARCH_LIST } from './scan';
 import { norm, pickOption, type PickRules } from './text';
 import type { Field } from './types';
 
@@ -84,6 +84,18 @@ function toFile(stored: StoredFile): File {
   return new File([bytes], stored.name, { type: stored.type || 'application/pdf' });
 }
 
+/**
+ * Whether the page already shows this file by the upload. Workday takes the file, empties the box for the next one
+ * and lists what it has: filling again would hand it in twice.
+ */
+export function isAttached(el: HTMLInputElement, name: string): boolean {
+  let around: Element = el;
+  // Up to where the next upload begins: the same name there says nothing about this one.
+  while (around.parentElement && around.parentElement.querySelectorAll('input[type="file"]').length < 2)
+    around = around.parentElement;
+  return (around.textContent ?? '').includes(name);
+}
+
 /** How long a page that uploads a file by itself has to show its name. */
 const UPLOAD_MS = 4000;
 
@@ -131,11 +143,30 @@ export interface FillRules extends PickRules {
   stayedShut?: () => void;
 }
 
+/** What an option says, also when its text sits in the slots of an element of the page's own. */
+function optionText(option: Element): string {
+  if (option.textContent?.trim()) return option.textContent;
+  const read = (node: Node): string => {
+    if (node.nodeType === 3) return node.textContent ?? '';
+    if (node.nodeType !== 1 || (node as Element).matches('style, script, svg, [role="tooltip"]')) return '';
+    return drawnIn(node).map(read).join(' ');
+  };
+  return read(option).replace(/\s+/g, ' ').trim();
+}
+
+/** The options drawn inside a list whose parts have shadow roots of their own. */
+function drawnOptions(node: Node, selector: string): HTMLElement[] {
+  return drawnIn(node).flatMap((child) => {
+    if (child.nodeType !== 1) return [];
+    return (child as Element).matches(selector) ? [child as HTMLElement] : drawnOptions(child, selector);
+  });
+}
+
 function listOptions(el: HTMLElement, selector = '[role="option"]'): HTMLElement[] {
   const controlled = (el.getAttribute('aria-controls') || el.getAttribute('aria-owns') || '')
     .split(/\s+/)
     .filter(Boolean)
-    .map((id) => el.ownerDocument.getElementById(id))
+    .map((id) => byId(el, id))
     .filter((n): n is HTMLElement => Boolean(n));
   // select2 points at the box that shows the choice instead of the list; that says nothing about where the list is.
   const lists = controlled.filter((n) => !el.contains(n));
@@ -147,7 +178,11 @@ function listOptions(el: HTMLElement, selector = '[role="option"]'): HTMLElement
       if (isVisible(option)) seen.add(option);
     }
   }
-  return [...seen];
+  if (!seen.size && el.getRootNode() instanceof ShadowRoot) {
+    for (const option of lists.flatMap((list) => drawnOptions(list, selector))) if (isVisible(option)) seen.add(option);
+  }
+  // "No matches" can be a row of the list too, and starts like the answer "No".
+  return [...seen].filter((option) => option.getAttribute('aria-disabled') !== 'true');
 }
 
 const COMBOBOX_TIMEOUT_MS = 1500;
@@ -158,8 +193,98 @@ const SLOW_TIMEOUT_MS = 3000;
 const MAX_SEARCH_TERMS = 5;
 const FOCUS_SETTLE_MS = 30;
 
+/** What is chosen in a Workday list, shown below its search box. */
+export const chosenIn = (el: HTMLElement): HTMLElement[] => [
+  ...(el
+    .closest('[data-automation-id="multiSelectContainer"]')
+    ?.querySelectorAll<HTMLElement>('[data-automation-id="selectedItem"]') ?? []),
+];
+
+/**
+ * Workday's searchable lists search on Enter. A single match is chosen at once, whatever it is; several are listed;
+ * with none, the whole list comes back, of which only the first rows are drawn.
+ */
+async function fillSearchList(el: HTMLInputElement, candidates: string[], rules: FillRules): Promise<boolean> {
+  const doc = el.ownerDocument;
+  const texts = () => chosenIn(el).map((item) => (item.textContent ?? '').trim());
+  const rows = () =>
+    [...doc.querySelectorAll<HTMLElement>('[data-associated-widget] [role="option"]')].filter(
+      (row) =>
+        row.closest<HTMLElement>('[data-associated-widget]')!.dataset.associatedWidget ===
+          el.dataset.uxiMultiselectId && isVisible(row),
+    );
+  const pick = (options: string[], wanted: string[]) =>
+    pickOption(
+      options.map((text) => ({ text, ref: text })),
+      wanted,
+      rules,
+    );
+  const until = async (done: () => boolean, ms: number) => {
+    for (const deadline = Date.now() + ms; !done() && Date.now() < deadline;) await sleep(25);
+    return done();
+  };
+  const before = texts();
+  if (pick(before, candidates)) return true;
+
+  /** Searches for the term and chooses what fits. Resolves to whether the list then shows it. */
+  const search = async (term: string, wanted: string[]): Promise<boolean> => {
+    const was = texts().join('|');
+    const old = rows()[0];
+    setNativeValue(el, term);
+    fire(el, 'input');
+    for (const type of ['keydown', 'keyup']) {
+      el.dispatchEvent(
+        new KeyboardEvent(type, { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true }),
+      );
+    }
+    const changed = () => texts().join('|') !== was;
+    // The rows from before the search go first; what comes after them is the result.
+    await until(() => changed() || !old?.isConnected || !isVisible(old), RETYPE_TIMEOUT_MS);
+    if (!(await until(() => changed() || rows().length > 0, SLOW_TIMEOUT_MS))) return false;
+    // A single match is listed for a moment before it is chosen.
+    if (!changed() && rows().length === 1) await until(changed, RETYPE_TIMEOUT_MS);
+    if (!changed()) {
+      const found = rows();
+      const text = pick(
+        found.map((row) => row.textContent ?? ''),
+        wanted,
+      );
+      const row = found.find((r) => r.textContent === text);
+      if (text === undefined || !row) return false;
+      press(row.firstElementChild ?? row);
+      await until(changed, RETYPE_TIMEOUT_MS);
+    }
+    return pick(texts(), wanted) !== undefined;
+  };
+
+  el.focus();
+  await sleep(FOCUS_SETTLE_MS);
+  if (!rows().length) press(el);
+  if (!(await until(() => rows().length > 0, SLOW_TIMEOUT_MS))) rules.stayedShut?.();
+
+  let done = false;
+  const terms = new Map((rules.search ?? candidates).filter(Boolean).map((term) => [norm(term), term]));
+  for (const term of [...terms.values()].slice(0, MAX_SEARCH_TERMS)) {
+    if ((done = await search(term, candidates)) || !el.isConnected) break;
+    // The only match was not the answer: out again, and back to what was chosen before.
+    const wrong = chosenIn(el).filter((item) => !before.includes((item.textContent ?? '').trim()));
+    for (const item of wrong) press(item.querySelector('[data-automation-id="DELETE_charm"]') ?? item);
+    if (wrong.length) await until(() => !wrong.some((item) => item.isConnected), RETYPE_TIMEOUT_MS);
+    if (wrong.length && before.length === 1 && !texts().length) await search(before[0], before);
+  }
+  if (el.value) {
+    setNativeValue(el, '');
+    fire(el, 'input');
+  }
+  // Escape doesn't close it; a press anywhere else does.
+  if (rows().length) press(doc.body);
+  fire(el, 'blur');
+  return done;
+}
+
 /** Opens a custom dropdown, waits for its options and clicks the matching one. */
 async function fillCombobox(el: HTMLElement, candidates: string[], rules: FillRules): Promise<boolean> {
+  if (el instanceof HTMLInputElement && el.matches(SEARCH_LIST)) return fillSearchList(el, candidates, rules);
   const typed = el instanceof HTMLInputElement && !el.readOnly;
   // A dropdown button that already shows the wanted choice (a preselected phone country, say).
   if (!(el instanceof HTMLInputElement)) {
@@ -194,8 +319,8 @@ async function fillCombobox(el: HTMLElement, candidates: string[], rules: FillRu
       if (!options.length) continue;
       shown = true;
       const match = pickOption(
-        options.map((o) => ({ text: o.textContent ?? '', ref: o })),
-        rules.onceShown?.(options.map((o) => o.textContent ?? '')) ?? candidates,
+        options.map((o) => ({ text: optionText(o), ref: o })),
+        rules.onceShown?.(options.map(optionText)) ?? candidates,
         rules,
       );
       if (match) {
@@ -210,6 +335,19 @@ async function fillCombobox(el: HTMLElement, candidates: string[], rules: FillRu
   if (typed) {
     setNativeValue(el as HTMLInputElement, '');
     fire(el, 'input');
+    // Drawn over the next questions, and these lists stay open when the box is left. Kept inside the widget's own
+    // roots: on an ordinary page the key could close the window around the form.
+    if (el.getRootNode() instanceof ShadowRoot && el.getAttribute('aria-expanded') === 'true') {
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          code: 'Escape',
+          bubbles: true,
+          composed: true,
+          cancelable: true,
+        }),
+      );
+    }
   } else {
     el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
     if (el.getAttribute('aria-expanded') === 'true') press(el);
@@ -240,7 +378,7 @@ export function hasValue(field: Field): boolean {
       return select.selectedIndex > 0 && select.value !== '';
     }
     case 'combobox':
-      if (el instanceof HTMLInputElement && el.value.trim() !== '') return true;
+      if (chosenIn(el).length || (el instanceof HTMLInputElement && el.value.trim() !== '')) return true;
       // A dropdown button shows the current choice as its text, or a prompt while nothing is chosen.
       if (!(el instanceof HTMLInputElement)) {
         const shown = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -323,6 +461,9 @@ export async function fillField(field: Field, candidates: string[], rules: FillR
 const MONTH_WORDS = /(?<!\p{L})(?:month|monat|mois|mes|mese|maand|miesiac|mm)(?!\p{L})/u;
 const YEAR_WORDS = /(?<!\p{L})(?:year|jahr|annee|ano|anno|jaar|rok|yyyy|jjjj|aaaa|rrrr)(?!\p{L})/u;
 
+/** SmartRecruiters' date boxes read any other order without a word as January of that year. */
+const ISO_DATE_BOX = '.c-spl-date-picker-input';
+
 /**
  * Values to try for a month (yyyy-mm) in this field, best first: a month input takes it as is; a box for the
  * month alone (Workday's "MM") gets 03, 3 or the month's name; a year box gets the year; otherwise MM/YYYY in
@@ -334,6 +475,8 @@ export function monthCandidates(ym: string, field: Field): string[] {
   const [, y, m] = match;
   if (field.type === 'month') return [`${y}-${m}`];
   if (field.type === 'date') return [`${y}-${m}-01`];
+
+  if (field.el.matches(ISO_DATE_BOX)) return [`${y}-${m}-01`];
 
   const shown = `${field.placeholder} ${field.label}`.toLowerCase();
   const pattern = /(yyyy|jjjj|aaaa|rrrr|mm)([./-])(yyyy|jjjj|aaaa|rrrr|mm)/.exec(shown);

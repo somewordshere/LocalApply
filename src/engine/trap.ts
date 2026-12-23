@@ -32,6 +32,8 @@ const WRAPPERS = 3;
  * to nothing. Says no where there is no layout to measure.
  */
 export function isOutOfSight(el: HTMLElement): boolean {
+  // Workday draws the digits of a date beside a box of no size, which is still where they are typed.
+  if (el.getAttribute('role') === 'spinbutton' && el.getAttribute('aria-label')) return false;
   const doc = el.ownerDocument;
   const view = doc.defaultView;
   if (!view || !doc.documentElement.getBoundingClientRect().width) return false;

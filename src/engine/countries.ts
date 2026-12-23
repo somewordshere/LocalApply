@@ -159,7 +159,7 @@ export const namesEu = (text: string): boolean => /\b(?:EU|UE)\b/.test(text) || 
 const COUNTRY_OF_THE_JOB = phrases([
   '(?:country|countries|location|jurisdiction) (?:where|in which|to which|for which|(?:that )?you|this|the|of (?:the |this )?(?:job|role|position|employment|work))',
   '(?:job|work) location',
-  '(?:this|job s|hiring) (?:country|location)',
+  '(?:this|that|job s|hiring) (?:country|location)',
   'land (?:in dem|fur das|der (?:stelle|position|beschaftigung))|(?:diesem|jeweiligen) land|einsatzland|beschaftigungsland',
   'pays (?:ou|dans lequel|du poste|de l emploi|concerne)|ce pays',
   'pais (?:donde|en el que|onde|em que|del puesto|da vaga)|(?:este|neste) pais',

@@ -8,7 +8,7 @@ const DROPPED_ATTRIBUTES =
   /^(on|style$|src$|srcset$|href$|action$|formaction$|value$|data-value$|aria-value|nonce$|integrity$)/i;
 /** Where custom dropdowns show the choice made, and where pages announce it to screen readers. */
 const SHOWS_CHOICE =
-  '[class*="single-value"], [class*="singleValue"], [class*="multi-value"], [class*="multiValue"], [aria-live], [role="status"], [role="log"], [role="alert"]';
+  '[class*="single-value"], [class*="singleValue"], [class*="multi-value"], [class*="multiValue"], [data-automation-id="selectedItemList"], [data-automation-id="promptAriaInstruction"], [aria-live], [role="status"], [role="log"], [role="alert"]';
 const CHOICE_BUTTONS = 'button[aria-haspopup="listbox"], [role="combobox"]:not(input)';
 /** Shorter texts are left: cutting out "of" or "DE" would spoil labels and give nothing away. */
 const MIN_SECRET = 3;

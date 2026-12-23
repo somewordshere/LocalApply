@@ -1,4 +1,5 @@
 import type { CustomAnswer, Profile } from '../profile/schema';
+import { closestAcross } from './scan';
 import { asksAboutElsewhere, namesACountry } from './countries';
 import type { Job } from './job';
 import { asksOtherPeriod, isPeriodList, isSalary } from './period';
@@ -55,7 +56,7 @@ export const worthSaving = (field: Field, key: FieldKey, profile: Profile): bool
 
 /** The site-specific hint that names this field, if any. */
 export const hintFor = (field: Field, hints: Hint[] = []): Hint | undefined =>
-  hints.find((hint) => field.el.closest(hint.selector));
+  hints.find((hint) => closestAcross(field.el, hint.selector));
 
 /** Maps a field to a profile key, or null when no rule is confident enough. */
 export function matchField(field: Field, hints: Hint[] = []): FieldKey | null {

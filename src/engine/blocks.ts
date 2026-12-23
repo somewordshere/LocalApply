@@ -1,4 +1,4 @@
-import { isVisible } from './scan';
+import { isVisible, shadowRoots } from './scan';
 import type { Blocks, FieldKey } from './types';
 
 export type BlockKind = 'experience' | 'education';
@@ -22,9 +22,16 @@ const BUTTONS = 'button, [role="button"], a, input[type="button"]';
 const HEADINGS = 'h1, h2, h3, h4, h5, legend, [role="heading"]';
 const TEXT_LIMIT = 80;
 
-/** What a button says: its text, an input button's value, its aria-label, and Workday's automation id ("Add"). */
+/** SmartRecruiters edits one entry at a time: adding another meanwhile leaves an empty one behind. */
+const openEntry = (kind: BlockKind) => `oc-${kind}-edit-form`;
+
+/**
+ * What a button says: its text, an input button's value, its aria-label, and Workday's automation id ("Add").
+ * A button inside an element of the page's own says what that element does.
+ */
 const textOf = (el: Element) =>
   [
+    (el.getRootNode() as ShadowRoot).host?.getAttribute('aria-label'),
     el instanceof HTMLInputElement ? el.value : '',
     el.textContent,
     el.getAttribute('aria-label'),
@@ -36,7 +43,10 @@ function sectionHeading(el: Element): string {
   let node: Element | null = el;
   for (let depth = 0; node && depth < 6; depth++, node = node.parentElement) {
     const headings = [...node.querySelectorAll(HEADINGS)].filter(
-      (h) => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+      (h) =>
+        h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING &&
+        // A legend names its own fieldset only: the "To" of a date is not what the button after it is about.
+        (h.tagName !== 'LEGEND' || h.closest('fieldset')?.contains(el)),
     );
     const nearest = headings.at(-1);
     if (nearest?.textContent?.trim()) return nearest.textContent.trim();
@@ -50,10 +60,13 @@ function sectionHeading(el: Element): string {
  */
 export function findAddButton(root: ParentNode, kind: BlockKind): HTMLElement | null {
   const other: BlockKind = kind === 'experience' ? 'education' : 'experience';
-  for (const el of root.querySelectorAll<HTMLElement>(BUTTONS)) {
+  if (root.querySelector(openEntry(kind))) return null;
+  for (const el of shadowRoots(root).flatMap((r) => [...r.querySelectorAll<HTMLElement>(BUTTONS)])) {
     const text = textOf(el).replace(/\s+/g, ' ').trim();
     if (!text || text.length > TEXT_LIMIT || !ADD.test(text) || !isVisible(el)) continue;
-    if ((el as HTMLButtonElement).type === 'submit' || el.closest('nav, header, footer')) continue;
+    // A button that says nothing about its type counts as one that submits, also where there is no form to submit.
+    const submits = (el as HTMLButtonElement).type === 'submit' && el.closest('form') !== null;
+    if (submits || el.closest('nav, header, footer')) continue;
     if (KIND[kind].test(text) && !KIND[other].test(text)) return el;
     if (KIND[other].test(text)) continue;
     const heading = sectionHeading(el);

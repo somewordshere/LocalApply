@@ -35,7 +35,7 @@ export const en: Locale = {
       '(?:need|require)\\p{L}*(?: \\p{L}+){0,3} visa',
       'visa (?:required|needed|support)',
       '(?:need|require)\\p{L}* (?:\\p{L}+ ){0,3}(?:work permit|work authori[sz]ation)',
-      '(?:need|require)\\p{L}* (?:\\p{L}+ ){0,6}(?:support|assistance|help) (?:\\p{L}+ ){0,6}(?:visa|work permit|work authori[sz]ation|immigration)',
+      '(?:need|require)\\p{L}* (?:\\p{L}+ ){0,6}(?:support|assistance|help) (?:\\p{L}+ ){0,6}(?:visa|work permit|work authori[sz]ation|immigration|(?:authori[sz]ation|permission|right) to work)',
     ],
     willingToRelocate: ['relocat\\p{L}*'],
     willingToTravel: [

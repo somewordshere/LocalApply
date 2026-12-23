@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { fillPage, undoLastFill } from '../../src/engine';
 import { profile, nowhere, value } from './helpers';
 
@@ -16,6 +16,41 @@ const FORM = `<form>
 
 const checked = (name: string) =>
   (document.querySelector(`[name="${name}"]:checked`) as HTMLInputElement | null)?.value;
+
+describe('undo after the page redrew a box (Workday)', () => {
+  const swap = (id: string, twin: boolean) => {
+    const old = document.getElementById(id) as HTMLInputElement;
+    const fresh = old.cloneNode() as HTMLInputElement;
+    fresh.value = old.value;
+    if (!twin) fresh.id = 'other';
+    old.replaceWith(fresh);
+    return fresh;
+  };
+  beforeEach(() => {
+    document.body.innerHTML =
+      '<label for="fn">First name</label><input id="fn"><label for="ln">Last name</label><input id="ln"><label for="em">Email</label><input id="em">';
+  });
+
+  it('empties the box that took its place', async () => {
+    await fillPage(document, profile, { location: nowhere });
+    const fresh = swap('fn', true);
+    expect(fresh.value).toBe('Max');
+    expect(undoLastFill(document)).toEqual({ restored: 3, manual: [] });
+    expect(fresh.value).toBe('');
+  });
+
+  it('says so when the box cannot be found again', async () => {
+    await fillPage(document, profile, { location: nowhere });
+    swap('fn', false);
+    expect(undoLastFill(document)).toEqual({ restored: 2, manual: [{ label: 'First name' }] });
+  });
+
+  it('fills a box redrawn while the ones before it were filled', async () => {
+    document.getElementById('fn')!.addEventListener('blur', () => swap('em', true), { once: true });
+    await fillPage(document, profile, { location: nowhere });
+    expect((document.getElementById('em') as HTMLInputElement).value).toBe(profile.email);
+  });
+});
 
 describe('undo', () => {
   it('puts every filled field back the way it was', async () => {

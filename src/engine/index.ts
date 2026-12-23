@@ -3,7 +3,16 @@ import type { Profile } from '../profile/schema';
 import { fillPlaceholders, type Job } from './job';
 import { countBlocks } from './blocks';
 import { splitsAnswer } from './choice';
-import { attachFile, DIAL_CODE_ONLY, fillField, formatDate, hasValue, monthCandidates, type FillRules } from './fill';
+import {
+  attachFile,
+  DIAL_CODE_ONLY,
+  fillField,
+  formatDate,
+  hasValue,
+  isAttached,
+  monthCandidates,
+  type FillRules,
+} from './fill';
 import { asksSomethingElse, findCustom, findOwn, hintFor, matchField, PERMIT_KEYS } from './match';
 import { isSalary, periodChoices, showsPeriod } from './period';
 import { isStatusList, statusChoice } from './permit';
@@ -11,7 +20,7 @@ import { rangeWith } from './ranges';
 import { clearHighlights, highlight } from './report';
 import { resolve } from './resolve';
 import { APPLICATION_KEYS, DATE_KEYS, MONTH_KEYS, YES_NO_KEYS } from './rules';
-import { scan } from './scan';
+import { current, scan } from './scan';
 import { norm } from './text';
 import type { Field, FieldKey, FieldOutcome, FillResult } from './types';
 import { keepFilled } from './stay';
@@ -101,7 +110,8 @@ function rulesFor(
       const range = rangeWith(options, candidates[0]);
       return range === undefined ? undefined : [range];
     };
-    return { ...rules, onceShown };
+    // The whole list first: searching for "6" would hide "4 to 8 years".
+    return { ...rules, search: ['', ...candidates], onceShown };
   }
   return rules;
 }
@@ -150,7 +160,7 @@ export async function fillPage(doc: Document, profile: Profile, options: FillOpt
 
   // A lone upload that doesn't say what it is for is almost always the CV.
   if (!fields.some((f) => keys.get(f) === 'cv')) {
-    const uploads = fields.filter((f) => f.kind === 'file' && !keys.get(f));
+    const uploads = fields.filter((f) => f.kind === 'file' && !keys.get(f) && !hintFor(f, adapter?.hints));
     if (uploads.length === 1 && mayTakeCv(uploads[0])) keys.set(uploads[0], 'cv');
   }
 
@@ -230,10 +240,11 @@ export async function fillPage(doc: Document, profile: Profile, options: FillOpt
   for (const field of fields) {
     const again = triedBefore.has(field);
     if (again) await new Promise((resolve) => setTimeout(resolve, tryAgainAt - Date.now()));
-    // Redrawn by the page since the scan: what takes its place is a new field.
+    // Redrawn by the page since the scan: the box now in its place, or a new field for another time.
     if (!field.el.isConnected) {
       if (replaced()) break;
-      continue;
+      if (!field.options.length) field.el = current(field.el);
+      if (!field.el.isConnected) continue;
     }
     const key = keys.get(field) ?? null;
     // Phone country pickers show a preselected country; like a prefilled dial code, that is not an answer yet.
@@ -241,7 +252,7 @@ export async function fillPage(doc: Document, profile: Profile, options: FillOpt
       key === 'phoneCountryCode' && (field.kind === 'combobox' || field.kind === 'select') && !phoneFilled;
     const presetPeriod = key === 'salaryPeriod' && setsAmount;
     // The n-th field of a key is the n-th block, also when an earlier block was already filled and is skipped.
-    const index = triedBefore.get(field) ?? (key ? (seen.get(key) ?? 0) : 0);
+    const index = triedBefore.get(field) ?? adapter?.blockIndex?.(field.el) ?? (key ? (seen.get(key) ?? 0) : 0);
     const apart = key !== null && standsApart(field);
     if (key && !apart && !again) seen.set(key, index + 1);
     if (options.only && !options.only.has(field.el) && !field.options.some((o) => options.only!.has(o.el))) continue;
@@ -303,11 +314,17 @@ export async function fillPage(doc: Document, profile: Profile, options: FillOpt
       candidates = [formatDate(candidates[0], field)];
     }
 
+    const stored = key === 'coverLetterFile' ? profile.coverLetterFile : profile.cv;
+    if (field.kind === 'file' && stored && isAttached(field.el as HTMLInputElement, stored.name)) {
+      result.skipped++;
+      note(field, key, 'skipped');
+      continue;
+    }
+
     const restore = remember(field);
     let stayedShut = false;
     let done: boolean;
     if (field.kind === 'file') {
-      const stored = key === 'coverLetterFile' ? profile.coverLetterFile : profile.cv;
       done = stored ? await attachFile(field.el as HTMLInputElement, stored) : false;
     } else {
       const suggestions = hintFor(field, adapter?.hints)?.suggestions;

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <!-- SmartRecruiters' one-page form as seen live in December 2026; the test gives the spl- elements their shadow roots. -->
+  <body>
+    <main>
+      <oc-apply-with-resume><spl-dropzone data-id="top-upload"></spl-dropzone></oc-apply-with-resume>
+      <oc-personal-information>
+        <spl-input id="first-name-input" label="First name" required></spl-input>
+        <spl-input id="last-name-input" label="Last name" required></spl-input>
+        <spl-input id="email-input" label="Email" required></spl-input>
+        <spl-input id="confirm-email-input" label="Confirm your email" required></spl-input>
+        <oc-location-autocomplete>
+          <spl-autocomplete id="home" label="City" data-options="Berlin, NH, US|Berlin, Germany|Berlin, CT, US"></spl-autocomplete>
+        </oc-location-autocomplete>
+        <spl-phone-field id="phone" label="Phone number"></spl-phone-field>
+      </oc-personal-information>
+      <oc-experience>
+        <spl-typography-title>Experience</spl-typography-title>
+        <spl-button aria-label="Add experience entry"><span>Add</span></spl-button>
+        <div id="jobs"></div>
+      </oc-experience>
+      <oc-education>
+        <spl-typography-title>Education</spl-typography-title>
+        <spl-button aria-label="Add education entry"><span>Add</span></spl-button>
+        <div id="schools"></div>
+      </oc-education>
+      <spl-input id="linkedin-input" label="LinkedIn"></spl-input>
+      <spl-input id="facebook-input" label="Facebook"></spl-input>
+      <oc-resume-upload>
+        <spl-typography-title>Resume</spl-typography-title>
+        <spl-dropzone data-id="cv-upload"></spl-dropzone>
+      </oc-resume-upload>
+    </main>
+
+    <template id="job">
+      <oc-experience-entry>
+        <oc-experience-edit-form>
+          <oc-job-title-autocomplete><spl-autocomplete id="title" label="Title" allowcustomvalues></spl-autocomplete></oc-job-title-autocomplete>
+          <oc-company-autocomplete><spl-autocomplete id="company" label="Company" allowcustomvalues></spl-autocomplete></oc-company-autocomplete>
+          <oc-location-autocomplete><spl-autocomplete id="office" label="Office location" data-options="Hamburg, Germany|Berlin, Germany"></spl-autocomplete></oc-location-autocomplete>
+          <spl-input id="exp-desc-1" label="Description"></spl-input>
+          <spl-date-field id="exp-from-1" label="From"></spl-date-field>
+          <spl-date-field id="exp-to-1" label="To"></spl-date-field>
+        </oc-experience-edit-form>
+      </oc-experience-entry>
+    </template>
+    <template id="school">
+      <oc-education-entry>
+        <oc-education-edit-form>
+          <oc-institution-autocomplete><spl-autocomplete id="institution" label="Institution" allowcustomvalues></spl-autocomplete></oc-institution-autocomplete>
+          <spl-input id="edu-major-1" label="Major"></spl-input>
+          <spl-input id="edu-degree-1" label="Degree"></spl-input>
+          <oc-location-autocomplete><spl-autocomplete id="campus" label="School location" data-options="Berlin, Germany"></spl-autocomplete></oc-location-autocomplete>
+          <spl-date-field id="edu-from-1" label="From"></spl-date-field>
+          <spl-date-field id="edu-to-1" label="To"></spl-date-field>
+        </oc-education-edit-form>
+      </oc-education-entry>
+    </template>
+    <template id="questions">
+      <sr-question-field-files><span>Additional attachments</span><spl-dropzone data-id="more"></spl-dropzone></sr-question-field-files>
+      <spl-autocomplete id="years" required data-options="Entry / Recién egresado|1 to 3 years / 1 a 3 años|4 to 8 years / 4 a 8 años|8+ years / 8 años en adelante">
+        <span slot="label-content">Overall how many years of work experience do you have? / ¿Cuántos años tienes de experiencia laboral?</span>
+      </spl-autocomplete>
+      <spl-autocomplete id="relocate" required data-options="Yes / Si|No|Depending on the location / Depende de la ubicación">
+        <span slot="label-content">Are you willing to relocate to another city for the position?</span>
+      </spl-autocomplete>
+      <spl-autocomplete id="permit" required data-options="Citizen|Visitor">
+        <span slot="label-content">Do you require visa sponsorship?</span>
+      </spl-autocomplete>
+      <spl-radio-group id="travel" required>
+        <span slot="label-content">Are you willing to travel?</span>
+        <spl-radio label="Yes" value="1" role="radio" aria-checked="false"></spl-radio>
+        <spl-radio label="No" value="0" role="radio" aria-checked="false"></spl-radio>
+      </spl-radio-group>
+    </template>
+  </body>
+</html>

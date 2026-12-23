@@ -84,9 +84,26 @@ function ui(): ShadowRoot {
     const stack = document.createElement('div');
     stack.className = 'stack';
     host.shadowRoot!.append(style, stack);
-    document.documentElement.append(host);
   }
+  place(host);
   return host.shadowRoot!;
+}
+
+/**
+ * Behind a modal window (LinkedIn's Easy Apply) nothing can be seen or clicked, so the notices go into it, and as
+ * a popover they are still placed by the corner of the screen.
+ */
+function place(host: HTMLElement): void {
+  const modal = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal')).at(-1);
+  const parent = modal ?? document.documentElement;
+  if (host.parentElement === parent) return;
+  parent.append(host);
+  if (modal && 'showPopover' in host) {
+    host.popover = 'manual';
+    host.showPopover();
+  } else {
+    host.removeAttribute('popover');
+  }
 }
 
 /** Gives the notice the palette chosen on the profile page. Custom properties pass into the shadow root. */
