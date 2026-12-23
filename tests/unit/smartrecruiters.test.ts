@@ -74,8 +74,8 @@ function dateField(el: Element): void {
     `<input class="c-spl-date-picker-input flatpickr-input" aria-label="${el.getAttribute('label')}" placeholder="Pick a date" type="text">`,
   ).querySelector('input')!;
   input.addEventListener('change', () => {
-    const [, y, m] = /^(\d{4})-(\d{2})/.exec(input.value) ?? [];
-    held.set(el.id, y ? `${y}-${m}` : `${/\d{4}/.exec(input.value)?.[0]}-01`);
+    const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})/.exec(input.value) ?? [];
+    held.set(el.id, y ? `${y}-${m}-${d}` : `${/\d{4}/.exec(input.value)?.[0]}-01`);
   });
 }
 
@@ -178,7 +178,7 @@ const applicant = {
       degree: 'B.Sc.',
       fieldOfStudy: 'Computer Science',
       start: '2010-10',
-      end: '2013-09',
+      end: '2013-09-01',
     },
   ],
 };
@@ -212,11 +212,11 @@ describe('SmartRecruiters', () => {
       title: 'QA Engineer',
       company: 'Example Labs',
       office: 'Hamburg, Germany',
-      'exp-from-1': '2021-03',
-      'exp-to-1': '2024-06',
+      'exp-from-1': '2021-03-01',
+      'exp-to-1': '2024-06-01',
       institution: 'Example University',
-      'edu-from-1': '2010-10',
-      'edu-to-1': '2013-09',
+      'edu-from-1': '2010-10-01',
+      'edu-to-1': '2013-09-01',
     });
     expect(text('exp-desc-1')).toBe('Testing.');
     expect(text('edu-major-1')).toBe('Computer Science');
@@ -234,7 +234,7 @@ describe('SmartRecruiters', () => {
     await addBlocks(document, 'experience', 1, 0);
     const result = await fillPage(document, applicant, { location });
     expect(held.get('title')).toBe('Tester');
-    expect(held.get('exp-from-1')).toBe('2018-05');
+    expect(held.get('exp-from-1')).toBe('2018-05-01');
     expect(result.blocks?.experience).toBe(2);
   });
 
@@ -269,6 +269,14 @@ describe('SmartRecruiters', () => {
       expect(held.get('years')).toBe('4 to 8 years / 4 a 8 años');
       expect(held.get('relocate')).toBe('No');
       expect(document.querySelector('spl-radio[label="Yes"]')!.getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('gives a whole date in the order the page reads', async () => {
+      document.querySelector('main')!.innerHTML =
+        '<spl-date-field id="begin" label="What is your earliest start date?"></spl-date-field>';
+      start(document);
+      await fillPage(document, applicant, { location });
+      expect(held.get('begin')).toBe('2027-01-01');
     });
 
     it('never takes "No matches" for a "No"', async () => {

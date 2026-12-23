@@ -511,7 +511,7 @@ export function formatDate(iso: string, field: Field): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return iso;
   const [, y, m, d] = match;
-  if (field.type === 'date') return iso;
+  if (field.type === 'date' || field.el.matches(ISO_DATE_BOX)) return iso;
   if (field.type === 'month') return `${y}-${m}`;
 
   const hint = `${field.placeholder} ${field.label}`.toLowerCase();
