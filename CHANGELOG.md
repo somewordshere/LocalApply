@@ -6,6 +6,8 @@ Add entries under **Unreleased** as you work. `npm run release` requires a secti
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-23
+
 ### Fixed
 
 - LinkedIn Easy Apply, tried on a real form for the first time: yes/no questions weren't recognised, and the notice with Undo was stuck behind LinkedIn's window.

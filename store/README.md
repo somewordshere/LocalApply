@@ -43,7 +43,7 @@ Compared with the live pages on 22 December 2026. Only the account owner can do 
 
 **Firefox** (6 daily users, no ratings)
 
-- [ ] Upload 0.11.0. The live one is 0.10.2, so the Umantis fix of 0.10.3 never reached Firefox users.
+- [ ] Upload 0.11.1.
 - [ ] Paste the new name, summary and description. The live description still mentions the "Fill application" button, which is gone.
 - [ ] Add the seven other languages under Manage translations. Only English is there, so a search for "Bewerbung" finds nothing.
 - [ ] Change the categories to **Other**, where the comparable extensions are, and the tags to **privacy**. "Social & Communication", "social media", "search" and "user scripts" lead the wrong people here.

@@ -4,9 +4,9 @@ LocalApply is a Chrome and Firefox extension that fills job application forms fr
 
 Everything stays in the browser: no account, no server, no AI service, no network requests.
 
-**Current version:** 0.11.0 · **Browsers:** Chrome, Edge, Brave and Firefox · **Languages:** English, German, French, Spanish, Italian, Dutch, Portuguese, Polish · **License:** MIT
+**Current version:** 0.11.1 · **Browsers:** Chrome, Edge, Brave and Firefox · **Languages:** English, German, French, Spanish, Italian, Dutch, Portuguese, Polish · **License:** MIT
 
-[![Verify](https://github.com/somewordshere/LocalApply/actions/workflows/verify.yml/badge.svg)](https://github.com/somewordshere/LocalApply/actions/workflows/verify.yml) [![Chrome Web Store](https://img.shields.io/badge/Chrome-Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/localapply-%E2%80%93-private-job/codbdjbapnhnfglckfejehkpegjilfpg) [![Firefox Add-ons](https://img.shields.io/badge/Firefox-Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/localapply-job-autofill/) [![Chrome build](https://img.shields.io/badge/Chrome-Build-4285F4?logo=googlechrome&logoColor=white)](releases/v0.11.0/localapply-0.11.0-chrome.zip) [![Firefox build](https://img.shields.io/badge/Firefox-Build-FF7139?logo=firefoxbrowser&logoColor=white)](releases/v0.11.0/localapply-0.11.0-firefox.zip)
+[![Verify](https://github.com/somewordshere/LocalApply/actions/workflows/verify.yml/badge.svg)](https://github.com/somewordshere/LocalApply/actions/workflows/verify.yml) [![Chrome Web Store](https://img.shields.io/badge/Chrome-Store-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/localapply-%E2%80%93-private-job/codbdjbapnhnfglckfejehkpegjilfpg) [![Firefox Add-ons](https://img.shields.io/badge/Firefox-Add--ons-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/localapply-job-autofill/) [![Chrome build](https://img.shields.io/badge/Chrome-Build-4285F4?logo=googlechrome&logoColor=white)](releases/v0.11.1/localapply-0.11.1-chrome.zip) [![Firefox build](https://img.shields.io/badge/Firefox-Build-FF7139?logo=firefoxbrowser&logoColor=white)](releases/v0.11.1/localapply-0.11.1-firefox.zip)
 
 **[What’s new →](WHATS-NEW.md)**
 
@@ -34,12 +34,12 @@ Everything stays in the browser: no account, no server, no AI service, no networ
 - **Several profiles:** keep one per language or kind of job (a German CV, a QA one) and pick it in the popup before you fill.
 - **Looks the way you like:** five colour palettes (Forest, Ocean, Plum, Clay, Graphite), and a light or dark theme that follows your system or stays the way you set it.
 
-It works on ordinary company career pages, and has been tried on live postings on Greenhouse, Lever, Ashby, Personio, Recruitee, Teamtailor, Workable, softgarden, d.vinci, rexx and Umantis. Workday, SmartRecruiters, SAP SuccessFactors, LinkedIn Easy Apply, iCIMS, Taleo and JOIN are supported too but less tested, so reports are welcome: **Why wasn't something filled?** in the popup can save a copy of a form for an issue.
+It works on ordinary company career pages, and has been tried on live postings on Greenhouse, Lever, Ashby, Personio, Recruitee, Teamtailor, Workable, softgarden, d.vinci, rexx, Umantis, Workday and JOIN. SmartRecruiters, LinkedIn Easy Apply, SAP SuccessFactors, iCIMS and Taleo are supported too but less tested, so reports are welcome: **Why wasn't something filled?** in the popup can save a copy of a form for an issue.
 
 ## Installation
 
 - **Store installation:** install LocalApply from the [Chrome Web Store](https://chromewebstore.google.com/detail/localapply-%E2%80%93-private-job/codbdjbapnhnfglckfejehkpegjilfpg) (also for Edge and Brave) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/localapply-job-autofill/).
-- **Manual installation:** download the latest [Chrome build](releases/v0.11.0/localapply-0.11.0-chrome.zip) or [Firefox build](releases/v0.11.0/localapply-0.11.0-firefox.zip).
+- **Manual installation:** download the latest [Chrome build](releases/v0.11.1/localapply-0.11.1-chrome.zip) or [Firefox build](releases/v0.11.1/localapply-0.11.1-firefox.zip).
   - Chrome, Edge, Brave: unzip it, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick the unzipped folder.
   - Firefox: open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick the zip. It is removed when Firefox restarts; for a permanent install use the store version, or Firefox Developer Edition with `xpinstall.signatures.required` set to `false`.
 
@@ -61,6 +61,7 @@ Your profile, documents and saved answers are stored in your browser and never l
 
 | Version | Highlights                                                                                                     | Download                                                                                                            |
 | ------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.11.1  | Workday, LinkedIn and SmartRecruiters fixed on real forms                                                      | [Chrome](releases/v0.11.1/localapply-0.11.1-chrome.zip) · [Firefox](releases/v0.11.1/localapply-0.11.1-firefox.zip) |
 | 0.11.0  | Safer work permit and salary answers, an Undo notice that stays in view, and many fixes                        | [Chrome](releases/v0.11.0/localapply-0.11.0-chrome.zip) · [Firefox](releases/v0.11.0/localapply-0.11.0-firefox.zip) |
 | 0.10.3  | Fills pages that were taken for a cookie notice, such as Umantis forms                                         | [Chrome](releases/v0.10.3/localapply-0.10.3-chrome.zip) · [Firefox](releases/v0.10.3/localapply-0.10.3-firefox.zip) |
 | 0.10.2  | Same features as 0.10.1, new version for the stores                                                            | [Chrome](releases/v0.10.2/localapply-0.10.2-chrome.zip) · [Firefox](releases/v0.10.2/localapply-0.10.2-firefox.zip) |

@@ -2,6 +2,16 @@
 
 Changes you can see, newest first. The technical history for developers is in [CHANGELOG.md](CHANGELOG.md).
 
+## 0.11.1 · December 23, 2026
+
+LocalApply was tried on real application forms on Workday, LinkedIn and SmartRecruiters, and what went wrong there is fixed.
+
+- **Workday:** searchable lists, the dates and places of your jobs, and the company's own questions are filled now.
+- **LinkedIn Easy Apply:** yes/no questions are recognised, and the notice with Undo is no longer hidden behind LinkedIn's window.
+- **SmartRecruiters:** town, phone country, jobs, schools and the questions on the second page are filled now. Save each job there before you add the next.
+- **Fewer wrong answers:** a "No matches" line in a list is never taken for "No", and your CV is no longer uploaded twice when you press Fill again.
+- **Undo** also empties boxes the page has redrawn in the meantime.
+
 ## 0.11.0 · December 22, 2026
 
 A big round of bug hunting: LocalApply was tried on real application forms from eleven systems, and many bugs that turned up are fixed.
